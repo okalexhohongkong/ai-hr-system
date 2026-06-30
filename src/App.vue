@@ -15,7 +15,9 @@ import {
 } from './lib/mailServerServices'
 import { defaultMobileReminderTasks, buildMobileWorkSummary } from './lib/mobileWorkTerminal'
 import { organizationCompanyTemplates } from './lib/organizationImport'
+import RecruitingPriorityPanel from './components/RecruitingPriorityPanel.vue'
 import { buildRecruitingMainFlowAcceleration } from './lib/recruitingMainFlow'
+import { buildRecruitingPriorityDashboard } from './lib/recruitingPriority'
 import { buildSidebarModuleBadge, sidebarBadgeTone } from './lib/sidebarBadges'
 
 type SectionId =
@@ -34,7 +36,7 @@ type SectionId =
 const edition = ref(new URLSearchParams(window.location.search).get('edition') === 'international' ? 'INTL' : 'STD')
 const languages = ['简', '繁', 'EN', 'DE', 'FR', 'JP', 'KR', 'ES', 'IT', '更多']
 const languageIndex = ref(Math.max(0, languages.indexOf(new URLSearchParams(window.location.search).get('locale') === 'en-US' ? 'EN' : '简')))
-const activeSection = ref<SectionId>('dashboard')
+const activeSection = ref<SectionId>('touch')
 
 const menuItems: Array<{ id: SectionId; label: string; moduleCount: number; alertCount: number; protected?: boolean }> = [
   { alertCount: 3, id: 'strategy', label: '人力资源规划', moduleCount: 4 },
@@ -109,6 +111,12 @@ const mailDashboard = buildMailServerDashboard({
 })
 const resumeRatings = defaultResumeMailBatch.map(parseResumeMailToRatingInput).map(rateBossMailboxResume)
 const accelerator = buildRecruitingMainFlowAcceleration({ mailDashboard, pipeline: bossPipeline, resumeRatings })
+const recruitingPriority = buildRecruitingPriorityDashboard({
+  cadenceRules: defaultBossServiceCadenceRules,
+  mails: defaultResumeMailBatch,
+  pipeline: bossPipeline,
+  ratings: resumeRatings,
+})
 const bossSummary = summarizeBossPipeline(bossPipeline)
 const mobileSummary = buildMobileWorkSummary(defaultMobileReminderTasks)
 const organizationTemplates = organizationCompanyTemplates.slice(0, 8)
@@ -210,6 +218,11 @@ function formatCount(value: number) {
           <strong>{{ stat.value }}</strong>
         </article>
       </section>
+
+      <RecruitingPriorityPanel
+        v-if="['dashboard', 'touch', 'mail', 'candidates', 'interview'].includes(activeSection)"
+        :dashboard="recruitingPriority"
+      />
 
       <section class="card accelerator-card">
         <div class="card-title">
