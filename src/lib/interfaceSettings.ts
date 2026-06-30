@@ -1,4 +1,5 @@
 export type FontFamilyId = 'system' | 'serif' | 'mono' | 'rounded' | 'custom'
+export type SidebarDisplayMode = 'fixed' | 'hover'
 
 export type InterfaceSettings = {
   brandLogoText: string
@@ -16,6 +17,8 @@ export type InterfaceSettings = {
   sidebarColor: string
   cardColor: string
   lineColor: string
+  sidebarDisplayMode?: SidebarDisplayMode
+  showSystemTitle?: boolean
   visibleSections: string[]
 }
 
@@ -145,6 +148,14 @@ export function toggleVisibleSection(visibleSections: string[], sectionId: strin
 
 export function visibleSectionCountText(visibleCount: number, totalCount: number) {
   return `已显示 ${visibleCount}/${totalCount} 个母菜单`
+}
+
+export function systemTitleVisibilityText(showSystemTitle = true) {
+  return showSystemTitle ? '系统标题已显示' : '系统标题已隐藏'
+}
+
+export function sidebarDisplayModeText(mode: SidebarDisplayMode = 'fixed') {
+  return mode === 'hover' ? '左侧菜单悬浮隐藏' : '左侧菜单固定显示'
 }
 
 export function applyColorPreset(settings: InterfaceSettings, preset: { background: string; text: string }) {

@@ -1,8 +1,18 @@
-export type PermissionLevelId = 'absolute' | 'hr-executive' | 'module-manager' | 'execution'
+export type PermissionLevelId =
+  | 'owner'
+  | 'system-admin'
+  | 'hr-president'
+  | 'hr-director'
+  | 'hr-manager'
+  | 'module-manager'
+  | 'module-supervisor'
+  | 'specialist'
+  | 'related-department-head'
 
 export type PermissionLevel = {
   id: PermissionLevelId
   name: string
+  rank: number
   scope: string
   roles: string[]
 }
@@ -16,36 +26,80 @@ export type HrFunctionModule = {
 }
 
 export const permissionLevelLabels: Record<PermissionLevelId, string> = {
-  absolute: '绝对权限',
-  execution: '执行层',
-  'hr-executive': 'HR高管权限',
-  'module-manager': '模块主管权限',
+  owner: '老板最高权限',
+  specialist: '专员执行权限',
+  'hr-director': '人力资源总监权限',
+  'hr-manager': '人力资源经理权限',
+  'hr-president': '人力资源总裁权限',
+  'module-manager': '模块经理权限',
+  'module-supervisor': '模块主管权限',
+  'related-department-head': '关联部门长权限',
+  'system-admin': '系统管理员权限',
 }
 
 export const permissionLevels: PermissionLevel[] = [
   {
-    id: 'absolute',
-    name: permissionLevelLabels.absolute,
-    roles: ['老板', '总工程师', '平台管理员'],
-    scope: '拥有系统最高配置、品牌换肤、权限分配、模块启停、账号恢复和审计查看权限。',
+    id: 'owner',
+    name: permissionLevelLabels.owner,
+    rank: 1,
+    roles: ['老板', '董事长', '实际控制人'],
+    scope: '拥有最高查看、审批、授权、冻结、导出和紧急恢复权限，可决定系统级规则。',
   },
   {
-    id: 'hr-executive',
-    name: permissionLevelLabels['hr-executive'],
-    roles: ['人力资源总裁', '人力资源总监', '人力资源部门经理', '人力资源部长'],
-    scope: '负责人力资源全局策略、部门权限、招聘绩效培训薪酬等模块统筹和审批。',
+    id: 'system-admin',
+    name: permissionLevelLabels['system-admin'],
+    rank: 2,
+    roles: ['系统管理员', '平台管理员', '技术管理员'],
+    scope: '负责账号、权限、模块启停、备份恢复、审计日志和技术配置，不默认拥有业务最终审批权。',
+  },
+  {
+    id: 'hr-president',
+    name: permissionLevelLabels['hr-president'],
+    rank: 3,
+    roles: ['人力资源总裁', '人力资源副总裁'],
+    scope: '负责人力资源战略、年度编制、组织效率、重大任免、预算和跨模块审批。',
+  },
+  {
+    id: 'hr-director',
+    name: permissionLevelLabels['hr-director'],
+    rank: 4,
+    roles: ['人力资源总监', 'HRD', '人力资源部长'],
+    scope: '负责HR全局执行、模块负责人管理、关键候选人审批、绩效薪酬复核和制度落地。',
+  },
+  {
+    id: 'hr-manager',
+    name: permissionLevelLabels['hr-manager'],
+    rank: 5,
+    roles: ['人力资源经理', 'HRBP经理', '人事经理'],
+    scope: '负责部门日常管理、流程推进、跨模块协同和普通审批。',
   },
   {
     id: 'module-manager',
     name: permissionLevelLabels['module-manager'],
-    roles: ['招聘主管', '绩效主管', '培训主管', '薪酬主管', '员工关系主管', '企业文化主管', 'HR数据主管'],
-    scope: '管理单一或多个HR模块的流程、字段、题库、报表、人员分工和执行质量。',
+    rank: 6,
+    roles: ['招聘经理', '绩效经理', '培训经理', '薪酬经理', '员工关系经理'],
+    scope: '管理单一或多个HR模块的目标、规则、人员分工、数据看板和审批队列。',
   },
   {
-    id: 'execution',
-    name: permissionLevelLabels.execution,
+    id: 'module-supervisor',
+    name: permissionLevelLabels['module-supervisor'],
+    rank: 7,
+    roles: ['招聘主管', '绩效主管', '培训主管', '薪酬主管', '员工关系主管', '企业文化主管', 'HR数据主管'],
+    scope: '负责模块内任务执行、流程检查、题库/表单维护、候选人或员工记录复核。',
+  },
+  {
+    id: 'specialist',
+    name: permissionLevelLabels.specialist,
+    rank: 8,
     roles: ['招聘专员', '规划专员', '培训专员', '绩效专员', '薪酬专员', '员工关系专员', '企业文化专员'],
     scope: '执行日常录入、邀约、面试跟踪、培训任务、绩效数据、薪酬资料和员工关系工单。',
+  },
+  {
+    id: 'related-department-head',
+    name: permissionLevelLabels['related-department-head'],
+    rank: 9,
+    roles: ['业务部门负责人', '技术部门负责人', '财务部门负责人', '法务部门负责人'],
+    scope: '仅查看和处理本部门相关候选人、绩效、用工、薪酬预算或审批事项，权限范围随流程授权。',
   },
 ]
 

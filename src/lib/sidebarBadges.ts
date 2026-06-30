@@ -1,4 +1,4 @@
-export type SidebarBadgeTone = 'none' | 'blue' | 'orange' | 'red'
+export type SidebarBadgeTone = 'none' | 'blue' | 'green' | 'orange' | 'red'
 
 export type SidebarBadgeView = {
   ariaLabel: string
@@ -8,7 +8,7 @@ export type SidebarBadgeView = {
   visible: boolean
 }
 
-const DEFAULT_BADGE_MAX = 99999
+const DEFAULT_BADGE_MAX = 99
 
 function normalizedCount(count: number) {
   if (!Number.isFinite(count)) return 0
@@ -21,20 +21,21 @@ export function formatSidebarBadgeCount(count: number, max = DEFAULT_BADGE_MAX) 
 
   if (safeCount === 0) return ''
   if (safeCount > safeMax) return `${safeMax}+`
-  return String(safeCount)
+  return String(safeCount).padStart(2, '0')
 }
 
-export function sidebarBadgeTone(count: number, isUrgent = false): SidebarBadgeTone {
+export function sidebarBadgeTone(count: number, isUrgent = false, isExcellent = false): SidebarBadgeTone {
   const safeCount = normalizedCount(count)
 
   if (safeCount === 0) return 'none'
-  if (isUrgent || safeCount >= 100) return 'red'
+  if (isExcellent) return 'green'
+  if (isUrgent || safeCount > 99) return 'red'
   if (safeCount > 10) return 'orange'
   return 'blue'
 }
 
-export function buildSidebarBadge(count: number, label: string, isUrgent = false): SidebarBadgeView {
-  const tone = sidebarBadgeTone(count, isUrgent)
+export function buildSidebarBadge(count: number, label: string, isUrgent = false, isExcellent = false): SidebarBadgeView {
+  const tone = sidebarBadgeTone(count, isUrgent, isExcellent)
   const text = formatSidebarBadgeCount(count)
 
   return {
@@ -43,5 +44,18 @@ export function buildSidebarBadge(count: number, label: string, isUrgent = false
     text,
     tone,
     visible: tone !== 'none',
+  }
+}
+
+export function buildSidebarModuleBadge(label: string, moduleCount: number): SidebarBadgeView {
+  const safeCount = normalizedCount(moduleCount)
+  const text = safeCount > 0 && safeCount < 10 ? `0${safeCount}` : safeCount > 0 ? String(safeCount) : ''
+
+  return {
+    ariaLabel: safeCount > 0 ? `${label}包含${text}个二级模块` : `${label}暂无二级模块`,
+    isCritical: false,
+    text,
+    tone: safeCount > 0 ? 'blue' : 'none',
+    visible: safeCount > 0,
   }
 }

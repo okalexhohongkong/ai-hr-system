@@ -376,14 +376,19 @@ export const defaultCandidateInterviewGuide: CandidateInterviewGuide = {
       title: '到以后预约怎么约',
     },
     {
-      content: '系统按预约时间和签到顺序叫号，候选人在手机端看到当前排队和下一步安排。',
-      id: 'queue',
-      title: '叫号怎么叫',
+      content: '到前台或HR接待点完成报到，领取访客牌、面试资料、岗位说明和测试说明。',
+      id: 'checkin-materials',
+      title: '报到领取资料',
+    },
+    {
+      content: '候选人填写测试表或测试问卷，扫码提交后进入排号队列，手机端显示当前叫号进度。',
+      id: 'test-form-queue',
+      title: '填写测试表/问卷',
     },
   ],
 }
 
-const requiredGuideKeywords = ['初试', '复试', '终试', '面试官', '面试题', '面试时间', '开车', '地铁', '公交', '停车', '上楼', '预约', '叫号']
+const requiredGuideKeywords = ['初试', '复试', '终试', '面试官', '面试题', '面试时间', '开车', '地铁', '公交', '停车', '上楼', '预约', '报到', '资料', '测试', '扫码', '排号']
 
 export function buildCandidateInterviewGuideSummary(
   guide: CandidateInterviewGuide,

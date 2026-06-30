@@ -5,16 +5,14 @@ import {
   BadgeCheck,
   Bot,
   BriefcaseBusiness,
-  ClipboardCheck,
   Clock,
   Eye,
   FileAudio,
-  FileText,
   FileStack,
   GitMerge,
   GripVertical,
-  Handshake,
   Home,
+  Keyboard,
   Lock,
   MailCheck,
   Megaphone,
@@ -43,7 +41,7 @@ import {
   WalletCards,
   Workflow,
 } from 'lucide-react'
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { initialCandidates, platformPlan, type Candidate, type CandidateStatus } from './data'
 import { recommendedEdition, recruitingAccountBand, systemEditions } from './lib/accountPlans'
@@ -121,16 +119,15 @@ import {
   flexibleStaffingTotalOpenRoles,
 } from './lib/flexibleStaffing'
 import {
-  applyColorPreset,
   applyEnterpriseBrandPreset,
   clampFontSize,
   clampSidebarAccentWidth,
   clampSidebarFontSize,
   clampSidebarLineHeight,
-  colorPresets,
   enterpriseBrandPresets,
   fontCss,
   fontFamilyOptions,
+  systemTitleVisibilityText,
   toggleVisibleSection,
   visibleSectionCountText,
   type InterfaceSettings,
@@ -284,6 +281,42 @@ import {
   type BossResumeCollectionStatus,
 } from './lib/bossRecruitingFlow'
 import {
+  buildBossAutomationServiceDashboard,
+  buildBossRpaAssistPlan,
+  defaultBossMailboxResumeSamples,
+  defaultBossServiceCadenceRules,
+  rateBossMailboxResume,
+  validateBossCadenceRule,
+  type BossServiceCadenceRule,
+} from './lib/bossAutomationServices'
+import {
+  buildMailInvitationDraft,
+  buildMailServerDashboard,
+  createMailSendQueueItem,
+  defaultMailServerAccounts,
+  defaultResumeMailBatch,
+  parseResumeMailToRatingInput,
+  validateMailServerAccount,
+} from './lib/mailServerServices'
+import {
+  buildRecruitingMainFlowAcceleration,
+  type RecruitingMainFlowAcceleration,
+} from './lib/recruitingMainFlow'
+import {
+  buildWarehousePlan,
+  defaultWarehouseUpstreamJobs,
+  describeWarehouseSchedule,
+  summarizeWarehouseEncryption,
+  warehouseEncryptionControls,
+} from './lib/dataWarehouse'
+import {
+  buildPopupNotificationConfig,
+  formatPopupNoticeCount,
+  popupNoticeTone,
+  shouldEscalatePopupNotice,
+  type PopupNoticeLevel,
+} from './lib/popupNotificationAgent'
+import {
   bossCandidateActionTiers,
   bossComplianceGuardrails,
   bossGreetingScriptModes,
@@ -432,23 +465,82 @@ import {
   orderedSidebarSections,
   type AppSection as Section,
 } from './lib/navigationStructure'
+import {
+  appendOrganizationChild,
+  buildOrganizationReportingLines,
+  buildOrganizationImportTree,
+  createOrganizationCrossReport,
+  defaultOrganizationImportText,
+  getOrganizationCompanyTemplate,
+  moveOrganizationUnit,
+  organizationChartDefaultFormats,
+  organizationCompanyTemplateCategories,
+  organizationCompanyTemplates,
+  organizationDepthLabel,
+  organizationImportFields,
+  organizationImportLevels,
+  organizationNodeDepths,
+  organizationRowsToDepartmentBriefs,
+  organizationRowsToImportText,
+  organizationTemplateToImportText,
+  parseOrganizationImportText,
+  summarizeOrganizationChart,
+  summarizeOrganizationImport,
+  suggestOrganizationCrossReports,
+  type OrganizationChartFormatId,
+  type OrganizationCompanyTemplateCategory,
+  type OrganizationCompanyTemplateId,
+  type OrganizationImportNode,
+  type OrganizationReportingLine,
+} from './lib/organizationImport'
+import {
+  allowedLocaleOptionsForEdition,
+  editionSupportsHrReferenceLibrary,
+  languageInterfacesForEdition,
+  navLabelForLocale,
+  normalizeLocaleForEdition,
+  normalizeProductEditionId,
+  productEditionName,
+  productEditionProfile,
+  productEditionSubtitle,
+  productEditionUrlParam,
+  productUiText,
+  type AppLocaleId,
+  type ProductEditionId,
+} from './lib/productExperience'
+import {
+  buildCustomAgentConnector,
+  defaultBackupPolicies,
+  hotBackupApprovalPrinciple,
+  hotBackupApprovalReady,
+  hotBackupPolicies,
+  mergeAgentConnectors,
+  summarizeBackupPolicies,
+  summarizeHotBackupPolicies,
+  type AgentConnector,
+} from './lib/systemContinuity'
 
 type NavItem = { id: Section; label: string; icon: React.ComponentType<{ size?: number }> }
+type SidebarMajorGroup = {
+  id: string
+  label: string
+  sections: Section[]
+}
 
-const showExplicitHrReferences = import.meta.env.VITE_HR_REFERENCE_MODE === 'visible'
+const buildHrReferenceMode = import.meta.env.VITE_HR_REFERENCE_MODE
+const appVersion = '1.2.0'
+const appAuthor = 'Alex Ho'
 
 const navItems: NavItem[] = [
   { id: 'candidates', label: '候选看板', icon: Users },
   { id: 'publishing', label: '岗位发布', icon: Megaphone },
-  { id: 'accounts', label: '招聘账号', icon: ScanLine },
+  { id: 'organization', label: '组织架构', icon: Workflow },
+  { id: 'accounts', label: '招聘触达', icon: ScanLine },
   { id: 'invitationChannels', label: '预约通道', icon: Send },
-  { id: 'mail', label: '邀约预约', icon: Send },
+  { id: 'mail', label: '面试邀约', icon: Send },
+  { id: 'mailServer', label: '邮件服务器', icon: MailCheck },
   { id: 'audio', label: '录音解析', icon: FileAudio },
-  { id: 'first', label: '初试评分', icon: ClipboardCheck },
   { id: 'business', label: '岗位问卷', icon: BriefcaseBusiness },
-  { id: 'aiInterview', label: 'AI邀约面试', icon: MessageSquareText },
-  { id: 'interviews', label: '面试编排', icon: ClipboardCheck },
-  { id: 'review', label: '三轮作业', icon: FileText },
   { id: 'autoDispatch', label: '自动分工', icon: Workflow },
   { id: 'agent', label: portAgentMenuLabel, icon: Bot },
   { id: 'talentLibrary', label: '简历库', icon: LibraryBig },
@@ -456,12 +548,12 @@ const navItems: NavItem[] = [
   { id: 'performanceGoals', label: '成果目标', icon: BadgeCheck },
   { id: 'contracts', label: '合约模块', icon: FileStack },
   { id: 'jobseeker', label: '反向求职调研', icon: UserRoundSearch },
-  { id: 'labor', label: '合伙兼职', icon: Handshake },
   { id: 'mobileWork', label: '移动工作端', icon: Smartphone },
   { id: 'base', label: '平台底座', icon: Workflow },
   { id: 'blueprint', label: '融合蓝图', icon: GitMerge },
   { id: 'platform', label: '多端路线', icon: MonitorSmartphone },
   { id: 'theme', label: '界面皮肤', icon: Palette },
+  { id: 'admin', label: '系统设置', icon: Settings },
   { id: 'riskCompliance', label: '风险合规', icon: ShieldCheck },
 ]
 
@@ -469,6 +561,7 @@ const topShortcutItems: NavItem[] = [
   { id: 'dashboard', label: '总览', icon: Home },
   { id: 'admin', label: '系统后台', icon: Settings },
 ]
+const topShortcutLookup = new Map(topShortcutItems.map((item) => [item.id, item]))
 
 const themes = [
   { id: 'sky', name: '天蓝色', note: '默认主题，清爽、适合日常办公' },
@@ -507,24 +600,58 @@ type BossWorkflowLogEntry = {
   note?: string
 }
 
+const bossExecutionModeLabels: Record<BossServiceCadenceRule['executionMode'], string> = {
+  authorizedInterface: '授权接口/官方能力',
+  browserAssistReminder: '浏览器辅助提醒',
+  humanConfirmedQueue: '人工确认队列',
+}
+
+const bossAutoFlowLabels = {
+  archiveOnly: '入库沉淀',
+  continueQueue: '自动下一位/继续沟通',
+  inviteQueue: '邀约队列',
+  manualReviewQueue: '人工复核队列',
+} as const
+
+const bossRpaObservationSamples = [
+  { id: 'read-candidate', kind: 'pageText' as const, text: '候选人投递业务经理，简历已转发到预留邮箱。' },
+  { id: 'open-chat', kind: 'button' as const, label: '沟通按钮', selectorHint: 'BOSS候选人卡片/沟通按钮', text: '打开候选人沟通窗口' },
+  { id: 'draft-reply', kind: 'input' as const, label: '聊天输入框', selectorHint: '聊天输入框', text: '您好，我们看到了您的简历，方便补充最新简历和可面试时间吗？' },
+  { id: 'risk-popup', kind: 'riskPopup' as const, label: '平台风险弹窗', text: '平台风险提示或验证码弹窗' },
+]
+
 function cardItem(id: string, title: string): LayoutItem {
   return { id, title }
 }
 
 const navItemLookup = new Map(navItems.map((item) => [item.id, item]))
+const sidebarMajorGroups: SidebarMajorGroup[] = [
+  { id: 'hr-planning', label: '01 人力资源规划', sections: ['organization', 'business'] },
+  { id: 'performance-okr', label: '02 绩效OKR考核', sections: ['performanceGoals', 'reports'] },
+  { id: 'compensation', label: '03 薪酬福利合约', sections: ['contracts'] },
+  { id: 'recruiting', label: '04 招聘与配置', sections: ['publishing', 'accounts', 'mailServer', 'candidates', 'talentLibrary', 'invitationChannels', 'mail', 'audio', 'autoDispatch'] },
+  { id: 'development', label: '05 培训发展', sections: ['jobseeker', 'mobileWork'] },
+  { id: 'employee-relations', label: '06 员工关系/风控', sections: ['riskCompliance'] },
+  { id: 'platform-system', label: '系统底座', sections: ['base', 'blueprint', 'platform', 'theme'] },
+  { id: 'high-permission', label: '高权限入口', sections: ['admin', 'agent'] },
+]
+
+function sidebarMajorGroupForSection(sectionId: Section) {
+  return sidebarMajorGroups.find((group) => group.sections.includes(sectionId))
+}
 
 const layoutProfileOptions = [
   {
     id: 'hr',
     name: '陈HR界面',
     role: '人事专员',
-    note: '岗位发布、候选看板和初试处理优先。',
+    note: '岗位发布、候选看板和面试评审优先。',
   },
   {
     id: 'boss',
     name: '老板/复试官界面',
     role: '复试负责人',
-    note: '候选看板、面试编排、三轮作业和数据看板优先。',
+    note: '候选看板、面试评审和数据看板优先。',
   },
   {
     id: 'admin',
@@ -551,14 +678,15 @@ const defaultInterfaceSettings: InterfaceSettings = {
   sidebarColor: '#0c4a6e',
   sidebarFontSize: 14,
   sidebarLineHeight: 1.3,
+  showSystemTitle: true,
   textColor: '#1f2937',
   visibleSections: navItems.map((item) => item.id),
 }
 
 const sidebarPriorityByProfile: Record<LayoutProfileId, Section[]> = {
-  admin: ['candidates', 'publishing', 'accounts', 'invitationChannels', 'mail', 'autoDispatch', 'base', 'riskCompliance', 'platform'],
-  boss: ['candidates', 'publishing', 'interviews', 'review', 'talentLibrary', 'reports', 'performanceGoals', 'contracts', 'mobileWork'],
-  hr: ['candidates', 'publishing', 'accounts', 'invitationChannels', 'mail', 'audio', 'first', 'business', 'aiInterview', 'interviews', 'review'],
+  admin: ['organization', 'business', 'performanceGoals', 'contracts', 'publishing', 'accounts', 'mailServer', 'candidates', 'talentLibrary', 'invitationChannels', 'mail', 'autoDispatch', 'base', 'platform', 'admin', 'riskCompliance'],
+  boss: ['organization', 'business', 'performanceGoals', 'contracts', 'publishing', 'candidates', 'talentLibrary', 'mailServer', 'mail', 'reports', 'mobileWork'],
+  hr: ['organization', 'business', 'performanceGoals', 'contracts', 'publishing', 'accounts', 'mailServer', 'candidates', 'talentLibrary', 'invitationChannels', 'mail', 'audio'],
 }
 
 function orderedSections(priority: Section[]) {
@@ -579,6 +707,8 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('language-adapters', '语言与智库接口预留'),
     cardItem('platform-adapters', '招聘平台适配器预留'),
     cardItem('account-matrix', '多招号招聘矩阵'),
+    cardItem('boss-legal-services', 'BOSS单机托管服务启动台'),
+    cardItem('boss-mailbox-rating-rules', '邮箱简历评级与人工复核'),
     cardItem('boss-pipeline-demo', 'BOSS招聘主链路试运行看板'),
     cardItem('boss-managed-control', 'BOSS合规托管中控'),
     cardItem('boss-greeting-scripts', '打招呼话术三模式'),
@@ -595,6 +725,9 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('verification-methods', '验证方式'),
     cardItem('plain-passwords', '明文密码'),
     cardItem('auth-rules', '登录与找回密码规则'),
+    cardItem('continuity-hot-backup', '容灾热备份最高权限'),
+    cardItem('continuity-agent-connectors', 'Agent接入与自定义Agent'),
+    cardItem('continuity-backup-policies', '系统备份策略'),
     cardItem('edition-rules', '版本等级建议'),
     cardItem('user-management', '同事账号管理'),
     cardItem('account-management', '招聘账号连接管理'),
@@ -607,10 +740,7 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('agent-json', '结构化回填示例'),
   ],
   aiInterview: [
-    cardItem('ai-invitation-modes', 'AI邀约模式'),
-    cardItem('ai-three-rounds', '三回合AI面试'),
-    cardItem('ai-human-confirm', '报告与人工确认'),
-    cardItem('ai-compliance', '授权与边界'),
+    cardItem('legacy-ai-interview-entry', 'AI邀约已并入面试邀约'),
   ],
   autoDispatch: [
     cardItem('dispatch-overview', '自动分工总览'),
@@ -664,9 +794,21 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('talent-library-board', '分层人才库看板'),
     cardItem('salary-mismatch-pool', '条件谈不拢猎头库'),
   ],
+  organization: [
+    cardItem('organization-import-summary', '组织导入总览'),
+    cardItem('organization-company-templates', '公司类型组织模板'),
+    cardItem('organization-chart-editor', '组织架构图编辑'),
+    cardItem('organization-reporting-lines', '直接/交叉汇报关系'),
+    cardItem('organization-import-space', '组织架构导入空间'),
+    cardItem('organization-field-map', '导入字段映射'),
+    cardItem('organization-level-tree', '组织层级预览'),
+    cardItem('organization-gap-list', '编制缺口与招聘优先级'),
+    cardItem('organization-publishing-handoff', '衔接岗位发布'),
+  ],
   performanceGoals: [
     cardItem('goal-mode-switch', '成果目标命名'),
     cardItem('goal-summary', '岗位目标总览'),
+    cardItem('goal-planning', '目标规划模块'),
     cardItem('goal-module-extraction', '岗位基础模块提炼'),
     cardItem('goal-three-level-tree', '三级指标树'),
     cardItem('goal-type-system', '量化周期系统业绩'),
@@ -733,12 +875,27 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('interview-total-score', '面试总评'),
   ],
   mail: [
+    cardItem('interview-invitation-tabs', '面试邀约二级菜单'),
+    cardItem('manual-invitation', '人工邀约面试'),
+    cardItem('text-invitation', '文字邀约面试'),
+    cardItem('ai-phone-invitation', 'AI电话邀约面试'),
+    cardItem('ai-text-invitation', 'AI文字邀约面试'),
     cardItem('invitation-priority', '预约通道优先级'),
     cardItem('dedicated-account', '公司专用账号绑定'),
     cardItem('reply-knowledge', '自动问答话术库'),
     cardItem('appointment-examples', '线上线下预约样例'),
     cardItem('email-instruction-modules', '邮件固定指引模块'),
     cardItem('invitation-queue', '邀约预约队列'),
+    cardItem('interview-round-flow', '线上初试与面试复试'),
+    cardItem('homework-test-rounds', '三轮作业测试题'),
+    cardItem('three-round-scoring', '三轮评分'),
+  ],
+  mailServer: [
+    cardItem('mail-server-summary', '邮件服务器总览'),
+    cardItem('mail-account-list', '收发邮箱账号'),
+    cardItem('mail-resume-rating', '邮件简历评估'),
+    cardItem('mail-send-queue', '邮件邀约队列'),
+    cardItem('mail-security-boundary', '邮件安全边界'),
   ],
   mobileWork: [
     cardItem('mobile-summary', '移动端提醒总览'),
@@ -746,10 +903,9 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('watch-reminder', '手表提醒矩阵'),
     cardItem('mini-program-meeting', '小程序在线会议'),
     cardItem('candidate-interview-guide', '候选人面试指引'),
-    cardItem('candidate-consent', '候选人授权边界'),
     cardItem('mobile-reminder-list', '今日移动提醒队列'),
-    cardItem('meeting-recording-archive', '会议录音回档案'),
-    cardItem('mobile-sop', '移动端SOP'),
+    cardItem('arrival-materials', '报到领取资料'),
+    cardItem('test-form-queue', '测试问卷扫码排号'),
   ],
   platform: [cardItem('platform-route', '平台路线')],
   publishing: [
@@ -759,6 +915,8 @@ const defaultWorkspaceItems: Record<Section, LayoutItem[]> = {
     cardItem('total-conversations', '总对话'),
     cardItem('accepted-interviews', '接受面试'),
     cardItem('new-posting', '新增岗位发布'),
+    cardItem('flexible-publishing-entry', '兼职临时工合伙人发布'),
+    cardItem('flexible-publishing-sop', '灵活用工发布SOP'),
     cardItem('pre-publishing-chain', '一期发布前置链路'),
     cardItem('company-scale-rules', '公司规模组织规则'),
     cardItem('daily-jd-iteration', '每日JD迭代闭环'),
@@ -1446,77 +1604,322 @@ function GlobalSearchPanel({
         <span className="badge">{trimmedQuery ? `${results.length} 条结果` : '关键词兜底'}</span>
       </div>
 
-      <div className="global-search-row">
-        <label className="global-search-input" aria-label="全局搜索">
-          <Search size={16} />
-          <input
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="搜姓名、岗位、公司、关键词、账号、录音、人才库..."
-            value={query}
-          />
-          {trimmedQuery && (
-            <button aria-label="清空搜索" className="icon-button" onClick={() => onQueryChange('')} type="button">
-              <X size={14} />
-            </button>
-          )}
-        </label>
-        <div className="search-scope-badge">当前界面：{activeSectionLabel}</div>
-      </div>
-
-      <div className="search-suggestion-row">
-        <span className="muted">推荐关键词</span>
-        <div className="search-chip-list">
-          {suggestions.map((suggestion) => (
-            <button className="search-chip" key={suggestion} onClick={() => onQueryChange(suggestion)} type="button">
-              {suggestion}
-            </button>
-          ))}
+      <div className="global-search-workspace">
+        <div className="global-search-row">
+          <label className="global-search-input" aria-label="全局搜索">
+            <Search size={16} />
+            <input
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder="搜姓名、岗位、公司、关键词、账号、录音、人才库..."
+              value={query}
+            />
+            {trimmedQuery && (
+              <button aria-label="清空搜索" className="icon-button" onClick={() => onQueryChange('')} type="button">
+                <X size={14} />
+              </button>
+            )}
+          </label>
+          <div className="search-scope-badge">当前界面：{activeSectionLabel}</div>
         </div>
-      </div>
 
-      {trimmedQuery ? (
-        results.length ? (
-          <div className="search-result-grid">
-            {results.map((hit) => (
-              <button
-                className="search-result-card"
-                key={hit.id}
-                onClick={() => onOpenResult(hit)}
-                type="button"
-              >
-                <div className="search-result-head">
-                  <strong>{hit.title}</strong>
-                  <span className="badge">{hit.section}</span>
-                </div>
-                <p>{hit.detail}</p>
-                <div className="mini-chip-grid">
-                  {(hit.matchedTerms.length ? hit.matchedTerms : [hit.kind]).slice(0, 4).map((term) => (
-                    <span className="mini-chip on" key={`${hit.id}-${term}`}>
-                      {term}
-                    </span>
-                  ))}
-                </div>
+        <div className="search-suggestion-row">
+          <span className="muted">推荐关键词</span>
+          <div className="search-chip-list">
+            {suggestions.map((suggestion) => (
+              <button className="search-chip" key={suggestion} onClick={() => onQueryChange(suggestion)} type="button">
+                {suggestion}
               </button>
             ))}
           </div>
+        </div>
+
+        {trimmedQuery ? (
+          results.length ? (
+            <div className="search-result-grid">
+              {results.map((hit) => (
+                <button
+                  className="search-result-card"
+                  key={hit.id}
+                  onClick={() => onOpenResult(hit)}
+                  type="button"
+                >
+                  <div className="search-result-head">
+                    <strong>{hit.title}</strong>
+                    <span className="badge">{hit.section}</span>
+                  </div>
+                  <p>{hit.detail}</p>
+                  <div className="mini-chip-grid">
+                    {(hit.matchedTerms.length ? hit.matchedTerms : [hit.kind]).slice(0, 4).map((term) => (
+                      <span className="mini-chip on" key={`${hit.id}-${term}`}>
+                        {term}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state search-empty">
+              <strong>没有直接命中</strong>
+              <p>可以继续换个关键词，或者点上面的推荐词。</p>
+            </div>
+          )
         ) : (
-          <div className="empty-state search-empty">
-            <strong>没有直接命中</strong>
-            <p>可以继续换个关键词，或者点上面的推荐词。</p>
+          <div className="search-tip">
+            <strong>输入任意关键词即可跨模块检索。</strong>
+            <p>比如候选人姓名、岗位简称、公司名、人才库标签、会议平台、作业名称。</p>
           </div>
-        )
-      ) : (
-        <div className="search-tip">
-          <strong>输入任意关键词即可跨模块检索。</strong>
-          <p>比如候选人姓名、岗位简称、公司名、人才库标签、会议平台、作业名称。</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+type InputAssistTarget = HTMLInputElement | HTMLTextAreaElement
+type SpeechRecognitionLike = {
+  continuous: boolean
+  interimResults: boolean
+  lang: string
+  onend: (() => void) | null
+  onerror: (() => void) | null
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  start: () => void
+  stop?: () => void
+}
+
+const inputAssistantBaseOptions = ['销售中心', '产品技术中心', '业务经理', '高优先级', '线上面试', '人工确认', '待补充', '已沟通']
+
+function isInputAssistTarget(target: EventTarget | null): target is InputAssistTarget {
+  if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return false
+  if (target.dataset.inputAssist === 'off') return false
+  if (target.disabled || target.readOnly) return false
+  if (target instanceof HTMLInputElement) {
+    return !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(target.type)
+  }
+  return true
+}
+
+function inputAssistantSuggestions(target: InputAssistTarget | null, customOptions: string[]) {
+  const context = [
+    target?.placeholder,
+    target?.name,
+    target?.ariaLabel,
+    target?.closest('label')?.textContent,
+  ].filter(Boolean).join(' ')
+  const contextual = /部门|组织|架构|上级/.test(context)
+    ? ['黑卫士科技', '销售中心', '品牌内容部', '产品技术中心', '经营管理部']
+    : /岗位|职位|JD|角色/.test(context)
+      ? ['业务经理', '自媒体创意制作', 'AI硬件产品经理', '招聘专员', '前端/AI工程师']
+      : /状态|优先|等级/.test(context)
+        ? ['高优先级', '中优先级', '低优先级', '待人工确认', '已完成']
+        : /面试|邀约|预约/.test(context)
+          ? ['线上面试', '线下面试', '今天可约', '明天可约', '需要电话确认']
+          : inputAssistantBaseOptions
+
+  return Array.from(new Set([...contextual, ...customOptions])).slice(0, 12)
+}
+
+function insertTextIntoInput(target: InputAssistTarget, text: string) {
+  const value = target.value
+  const start = target.selectionStart ?? value.length
+  const end = target.selectionEnd ?? start
+  const separator = value && start > 0 && !/[\s，,；;：:]$/.test(value.slice(0, start))
+    ? target instanceof HTMLTextAreaElement ? '\n' : ' '
+    : ''
+  target.setRangeText(`${separator}${text}`, start, end, 'end')
+  target.dispatchEvent(new Event('input', { bubbles: true }))
+  target.dispatchEvent(new Event('change', { bubbles: true }))
+  target.focus()
+}
+
+function InputAssistantOverlay() {
+  const appStorage = browserLocalStorage()
+  const [target, setTarget] = useState<InputAssistTarget | null>(null)
+  const [targetRect, setTargetRect] = useState<DOMRect | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [customDraft, setCustomDraft] = useState('')
+  const [customOptions, setCustomOptions] = useState<string[]>(() =>
+    readPersistedValue(appStorage, localPersistenceKeys.inputAssistantCustomOptions, []),
+  )
+  const [listening, setListening] = useState(false)
+  const [assistantMessage, setAssistantMessage] = useState('')
+  const suggestions = useMemo(() => inputAssistantSuggestions(target, customOptions), [customOptions, target])
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.inputAssistantCustomOptions, customOptions)
+  }, [appStorage, customOptions])
+
+  useEffect(() => {
+    const updateTarget = (candidate: EventTarget | null) => {
+      if (!isInputAssistTarget(candidate)) return
+      setTarget(candidate)
+      setTargetRect(candidate.getBoundingClientRect())
+    }
+    const handleFocus = (event: FocusEvent) => updateTarget(event.target)
+    const handlePointer = (event: PointerEvent) => updateTarget(event.target)
+    const refreshRect = () => {
+      setTarget((currentTarget) => {
+        if (currentTarget && document.contains(currentTarget)) {
+          setTargetRect(currentTarget.getBoundingClientRect())
+          return currentTarget
+        }
+        setTargetRect(null)
+        setMenuOpen(false)
+        return null
+      })
+    }
+
+    document.addEventListener('focusin', handleFocus)
+    document.addEventListener('pointerover', handlePointer)
+    window.addEventListener('scroll', refreshRect, true)
+    window.addEventListener('resize', refreshRect)
+    return () => {
+      document.removeEventListener('focusin', handleFocus)
+      document.removeEventListener('pointerover', handlePointer)
+      window.removeEventListener('scroll', refreshRect, true)
+      window.removeEventListener('resize', refreshRect)
+    }
+  }, [])
+
+  if (!target || !targetRect) return null
+
+  const top = Math.max(8, targetRect.top + 4)
+  const left = Math.max(8, Math.min(window.innerWidth - 92, targetRect.right - 76))
+  const menuTop = Math.min(window.innerHeight - 250, top + 28)
+  const menuLeft = Math.max(8, Math.min(window.innerWidth - 238, left - 176))
+
+  function startVoiceInput() {
+    if (!target) return
+    const recognitionConstructor = (window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike
+    }).SpeechRecognition ?? (window as unknown as {
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike
+    }).webkitSpeechRecognition
+
+    if (!recognitionConstructor) {
+      setAssistantMessage('当前浏览器暂不支持语音')
+      setMenuOpen(true)
+      return
+    }
+
+    const recognition = new recognitionConstructor()
+    recognition.lang = 'zh-CN'
+    recognition.continuous = false
+    recognition.interimResults = false
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim()
+      if (transcript) insertTextIntoInput(target, transcript)
+      setListening(false)
+    }
+    recognition.onerror = () => {
+      setAssistantMessage('语音没有识别成功')
+      setListening(false)
+      setMenuOpen(true)
+    }
+    recognition.onend = () => setListening(false)
+    setAssistantMessage('')
+    setListening(true)
+    recognition.start()
+  }
+
+  function addCustomOption() {
+    const value = customDraft.trim()
+    if (!value) return
+    setCustomOptions((options) => Array.from(new Set([value, ...options])).slice(0, 20))
+    if (target) insertTextIntoInput(target, value)
+    setCustomDraft('')
+  }
+
+  function focusManualInput() {
+    if (!target) return
+    setMenuOpen(false)
+    target.focus()
+  }
+
+  return (
+    <>
+      <div
+        className="input-assistant-toolbar"
+        onMouseDown={(event) => event.preventDefault()}
+        style={{ left, top }}
+      >
+        <button
+          aria-label="语音输入"
+          className={listening ? 'input-assistant-button listening' : 'input-assistant-button'}
+          onClick={startVoiceInput}
+          title="语音输入"
+          type="button"
+        >
+          <Mic size={11} />
+        </button>
+        <button
+          aria-label="推荐选项"
+          className={menuOpen ? 'input-assistant-button active' : 'input-assistant-button'}
+          onClick={() => setMenuOpen((open) => !open)}
+          title="推荐选项"
+          type="button"
+        >
+          <ArrowDown size={11} />
+        </button>
+        <button
+          aria-label="手动键盘输入"
+          className="input-assistant-button"
+          onClick={focusManualInput}
+          title="手动键盘输入"
+          type="button"
+        >
+          <Keyboard size={11} />
+        </button>
+      </div>
+      {menuOpen && (
+        <div
+          className="input-assistant-menu"
+          onMouseDown={(event) => event.preventDefault()}
+          style={{ left: menuLeft, top: menuTop }}
+        >
+          {assistantMessage && <p>{assistantMessage}</p>}
+          <div className="input-assistant-option-grid">
+            {suggestions.map((suggestion) => (
+              <button
+                key={suggestion}
+                onClick={() => {
+                  if (target) insertTextIntoInput(target, suggestion)
+                  setMenuOpen(false)
+                }}
+                type="button"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+          <div className="input-assistant-custom">
+            <input
+              data-input-assist="off"
+              onChange={(event) => setCustomDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  addCustomOption()
+                }
+              }}
+              placeholder="自定义常用项"
+              value={customDraft}
+            />
+            <button onClick={addCustomOption} type="button">加</button>
+          </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
 
 function App() {
   const appStorage = browserLocalStorage()
+  const urlSearchParams = typeof window === 'undefined' ? undefined : new URLSearchParams(window.location.search)
+  const requestedEditionParam = urlSearchParams?.get('edition')
+  const requestedEditionId = requestedEditionParam ? normalizeProductEditionId(requestedEditionParam) : undefined
+  const requestedLocaleId = urlSearchParams?.get('locale')
   const [section, setSection] = useState<Section>('dashboard')
   const [candidates, setCandidates] = useState<Candidate[]>(() =>
     readPersistedValue(appStorage, localPersistenceKeys.candidates, initialCandidates),
@@ -1532,6 +1935,16 @@ function App() {
   const [layoutProfileId, setLayoutProfileId] = useState<LayoutProfileId>(() =>
     readPersistedValue(appStorage, localPersistenceKeys.layoutProfileId, 'hr'),
   )
+  const [productEditionId, setProductEditionId] = useState<ProductEditionId>(() =>
+    requestedEditionId ??
+    normalizeProductEditionId(readPersistedValue(appStorage, localPersistenceKeys.productEditionId, 'classic')),
+  )
+  const [appLocaleId, setAppLocaleId] = useState<AppLocaleId>(() =>
+    normalizeLocaleForEdition(
+      requestedEditionId ?? normalizeProductEditionId(readPersistedValue(appStorage, localPersistenceKeys.productEditionId, 'classic')),
+      requestedLocaleId ?? readPersistedValue(appStorage, localPersistenceKeys.productLocaleId, 'zh-CN'),
+    ),
+  )
   const [accessCodeInput, setAccessCodeInput] = useState('')
   const [accessError, setAccessError] = useState('')
   const [pendingProtectedSection, setPendingProtectedSection] = useState<Section | null>(null)
@@ -1539,14 +1952,38 @@ function App() {
   const [layoutProfiles, setLayoutProfiles] = useState<LayoutProfileRegistry>(() =>
     readPersistedValue(appStorage, localPersistenceKeys.layoutProfiles, createDefaultLayoutProfileRegistry()),
   )
-  const [interfaceSettings, setInterfaceSettings] = useState<InterfaceSettings>(() => ({
-    ...defaultInterfaceSettings,
-    ...readPersistedValue(appStorage, localPersistenceKeys.interfaceSettings, defaultInterfaceSettings),
-  }))
+  const [interfaceSettings, setInterfaceSettings] = useState<InterfaceSettings>(() => {
+    const savedSettings = readPersistedValue(appStorage, localPersistenceKeys.interfaceSettings, defaultInterfaceSettings)
+    return {
+      ...defaultInterfaceSettings,
+      ...savedSettings,
+      visibleSections: Array.from(new Set([...(savedSettings.visibleSections ?? defaultInterfaceSettings.visibleSections), 'admin'])),
+    }
+  })
   const selected = candidates.find((candidate) => candidate.id === selectedId) ?? candidates[0]
   const currentLayoutProfile = layoutProfiles[layoutProfileId]
-  const visibleNavItems = currentLayoutProfile.sidebar.items
-    .map((item) => navItemLookup.get(item.id as Section))
+  const productProfile = productEditionProfile(productEditionId)
+  const allowedLocaleOptions = allowedLocaleOptionsForEdition(productEditionId)
+  const uiText = productUiText(appLocaleId)
+  const showExplicitHrReferences = editionSupportsHrReferenceLibrary(productEditionId, buildHrReferenceMode)
+  const visibleLanguageInterfaces = languageInterfacesForEdition(languageInterfaces, productEditionId)
+  const activeLocaleOption = allowedLocaleOptions.find((locale) => locale.id === appLocaleId) ?? allowedLocaleOptions[0]
+  const activeSectionItem = navItemLookup.get(section) ?? topShortcutLookup.get(section)
+  const systemTitle = interfaceSettings.brandName.includes('系统')
+    ? interfaceSettings.brandName
+    : `${interfaceSettings.brandName || '黑卫士 AI HR'} 系统`
+  const systemTitleMeta = productEditionId === 'international' ? '全球主流语言界面' : '国内简体 / 国内繁体'
+  const topNewsTickerItems = [
+    '招聘平台动态：BOSS授权接入、邮件简历同步和人工确认队列优先观察',
+    '行业资讯：AI招聘、智能绩效和多端协同工具持续进入HR日常流程',
+    '企业资讯：黑卫士AI HR系统今日重点推进邮件服务器、数据建仓和菜单稳定',
+    '岗位资讯：业务岗、技术岗、内容岗和合伙兼职岗位进入分层触达池',
+    '内部制度资讯：高权限容灾、Agent接入、外部账号授权必须人工确认留痕',
+    '天气：今日建议关注通勤、面试到场和户外岗位排班变化',
+  ]
+  const sidebarSectionIds = Array.from(new Set<Section>([...currentLayoutProfile.sidebar.items.map((item) => item.id as Section), 'admin']))
+  const visibleNavItems = orderedSidebarSections(sidebarSectionIds)
+    .map((sectionId) => navItemLookup.get(sectionId))
     .filter((item): item is NavItem => {
       if (!item) return false
       return interfaceSettings.visibleSections.includes(item.id)
@@ -1570,6 +2007,29 @@ function App() {
   useEffect(() => {
     writePersistedValue(appStorage, localPersistenceKeys.layoutProfileId, layoutProfileId)
   }, [appStorage, layoutProfileId])
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.productEditionId, productEditionId)
+  }, [appStorage, productEditionId])
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.productLocaleId, appLocaleId)
+  }, [appStorage, appLocaleId])
+
+  useEffect(() => {
+    setAppLocaleId((localeId) => normalizeLocaleForEdition(productEditionId, localeId))
+  }, [productEditionId])
+
+  function switchProductEdition(editionId: ProductEditionId) {
+    setProductEditionId(editionId)
+    setAppLocaleId((localeId) => normalizeLocaleForEdition(editionId, localeId))
+  }
+
+  function cycleAppLocale() {
+    const currentLocaleIndex = allowedLocaleOptions.findIndex((locale) => locale.id === appLocaleId)
+    const nextLocale = allowedLocaleOptions[(currentLocaleIndex + 1) % allowedLocaleOptions.length] ?? allowedLocaleOptions[0]
+    setAppLocaleId(nextLocale.id)
+  }
 
   useEffect(() => {
     writePersistedValue(appStorage, localPersistenceKeys.layoutProfiles, layoutProfiles)
@@ -1654,7 +2114,7 @@ function App() {
         sectionId: 'accounts',
         title: item.name,
       })),
-      ...languageInterfaces.map((item) => ({
+      ...visibleLanguageInterfaces.map((item) => ({
         detail: item.scope,
         id: `language-${item.id}`,
         kind: 'language',
@@ -1776,7 +2236,7 @@ function App() {
         title: item.platform,
       })),
     ],
-    [candidates],
+    [candidates, visibleLanguageInterfaces],
   )
 
   const globalSearchResults = useMemo(
@@ -1800,8 +2260,7 @@ function App() {
     () => buildAutoDispatchBoard(defaultAutoDispatchCases, new Date('2026-06-20T12:00:00+08:00')),
     [],
   )
-  const sidebarMobileSummary = useMemo(() => buildMobileWorkSummary(defaultMobileReminderTasks), [])
-  const sidebarBadgeConfig = useMemo<Partial<Record<Section, { count: number; urgent?: boolean }>>>(() => {
+  const sidebarBadgeConfig = useMemo<Partial<Record<Section, { count: number; excellent?: boolean; urgent?: boolean }>>>(() => {
     const riskCandidateCount = candidates.filter((item) => item.risks.length > 0).length
     const unreadInvitationWork =
       sidebarDispatchBoard.summary.emails +
@@ -1817,15 +2276,15 @@ function App() {
       autoDispatch: { count: pendingInterviewWork, urgent: sidebarDispatchBoard.summary.alarm > 0 },
       base: { count: 3 },
       business: { count: metrics.highLevel },
-      candidates: { count: metrics.total },
+      candidates: { count: metrics.total, excellent: metrics.highLevel > 0 },
       contracts: { count: 4 },
       dashboard: { count: metrics.recommended + metrics.homeworkPending + sidebarDispatchBoard.summary.alarm },
       first: { count: metrics.recommended },
       invitationChannels: { count: sidebarDispatchBoard.summary.invitations },
       mail: { count: unreadInvitationWork },
+      mailServer: { count: 4, excellent: true },
       mobileWork: {
-        count: sidebarMobileSummary.pendingDoubleConfirm + sidebarMobileSummary.critical,
-        urgent: sidebarMobileSummary.critical > 0,
+        count: defaultWorkspaceItems.mobileWork.length,
       },
       performanceGoals: { count: 5 },
       platform: { count: 9 },
@@ -1836,10 +2295,29 @@ function App() {
         count: riskCandidateCount + sidebarDispatchBoard.summary.alarm,
         urgent: sidebarDispatchBoard.summary.alarm > 0,
       },
-      talentLibrary: { count: metrics.highLevel + riskCandidateCount },
+      talentLibrary: { count: metrics.highLevel + riskCandidateCount, excellent: metrics.highLevel > 0 },
       theme: { count: 2 },
     }
-  }, [candidates, metrics, sidebarDispatchBoard, sidebarMobileSummary])
+  }, [candidates, metrics, sidebarDispatchBoard])
+  const popupNoticeConfig = useMemo<Partial<Record<Section, { count: number; createdAt: string; level: PopupNoticeLevel }>>>(
+    () => ({
+      accounts: { count: 18, createdAt: '2026-06-28T23:20:00+08:00', level: 'attention' },
+      aiInterview: { count: 6, createdAt: '2026-06-28T23:17:00+08:00', level: 'normal' },
+      autoDispatch: { count: 12, createdAt: '2026-06-28T23:10:00+08:00', level: 'urgent' },
+      business: { count: 3, createdAt: '2026-06-28T23:23:00+08:00', level: 'normal' },
+      candidates: { count: 8, createdAt: '2026-06-28T23:15:00+08:00', level: 'excellent' },
+      invitationChannels: { count: 5, createdAt: '2026-06-28T23:19:00+08:00', level: 'attention' },
+      mail: { count: 21, createdAt: '2026-06-28T23:13:00+08:00', level: 'urgent' },
+      mailServer: { count: 4, createdAt: '2026-06-28T23:18:00+08:00', level: 'excellent' },
+      organization: { count: 2, createdAt: '2026-06-28T23:24:00+08:00', level: 'normal' },
+      performanceGoals: { count: 7, createdAt: '2026-06-28T23:22:00+08:00', level: 'normal' },
+      publishing: { count: 16, createdAt: '2026-06-28T23:12:00+08:00', level: 'attention' },
+      reports: { count: 99, createdAt: '2026-06-28T23:08:00+08:00', level: 'urgent' },
+      riskCompliance: { count: 11, createdAt: '2026-06-28T23:05:00+08:00', level: 'urgent' },
+      talentLibrary: { count: 9, createdAt: '2026-06-28T23:16:00+08:00', level: 'excellent' },
+    }),
+    [],
+  )
 
   function updateSelected(patch: Partial<Candidate>) {
     setCandidates((items) => items.map((item) => (item.id === selected.id ? { ...item, ...patch } : item)))
@@ -1985,14 +2463,20 @@ function App() {
   }
 
   function openSection(nextSection: Section) {
-    const protectedPolicy = protectedPolicyForSection(nextSection)
-    if (protectedPolicy && !unlockedSections.includes(nextSection)) {
+    const normalizedSection =
+      nextSection === 'first' || nextSection === 'interviews' || nextSection === 'review'
+        ? 'mail'
+        : nextSection === 'labor'
+          ? 'publishing'
+          : nextSection
+    const protectedPolicy = protectedPolicyForSection(normalizedSection)
+    if (protectedPolicy && !unlockedSections.includes(normalizedSection)) {
       setAccessCodeInput('')
       setAccessError('')
-      setPendingProtectedSection(nextSection)
+      setPendingProtectedSection(normalizedSection)
       return
     }
-    setSection(nextSection)
+    setSection(normalizedSection)
   }
 
   function confirmProtectedAccess() {
@@ -2044,12 +2528,46 @@ function App() {
           <span className="brand-mark">{interfaceSettings.brandLogoText}</span>
           <div>
             <strong>{interfaceSettings.brandName}</strong>
-            <small>{interfaceSettings.brandSubtitle}</small>
+            <small>{productEditionName(productEditionId, appLocaleId)} / PWA</small>
           </div>
+          <button
+            className="brand-locale-cycle"
+            onClick={cycleAppLocale}
+            title={`点击切换：${activeLocaleOption?.name ?? '中文简体'}`}
+            type="button"
+          >
+            {activeLocaleOption?.shortName ?? '简'}
+          </button>
         </div>
         <div className="sidebar-controls">
-          <label>
-            <span>当前界面</span>
+          <div className="edition-switch-panel compact">
+            <div className="edition-compact-row">
+              <button
+                className={productEditionId === 'classic' ? 'edition-pill active' : 'edition-pill'}
+                onClick={() => switchProductEdition('classic')}
+                type="button"
+              >
+                STD
+              </button>
+              <button
+                className={productEditionId === 'international' ? 'edition-pill active' : 'edition-pill'}
+                onClick={() => switchProductEdition('international')}
+                type="button"
+              >
+                INTL
+              </button>
+              <a className="edition-mini-link" href={`/?edition=${productEditionUrlParam(productEditionId)}&locale=${appLocaleId}`}>
+                首页
+              </a>
+              <button className="locale-cycle-button" onClick={cycleAppLocale} type="button">
+                <span>{activeLocaleOption?.shortName ?? '简'}</span>
+                <strong>{activeLocaleOption?.name ?? '中文简体'}</strong>
+              </button>
+            </div>
+            <p>{productProfile.badge} / {productEditionSubtitle(productEditionId, appLocaleId)}</p>
+          </div>
+          <label className="sidebar-compact-select">
+            <span>{uiText.currentInterface}</span>
             <select
               onChange={(event) => setLayoutProfileId(event.target.value as LayoutProfileId)}
               value={layoutProfileId}
@@ -2085,92 +2603,167 @@ function App() {
           </div>
         </div>
         <nav className="nav">
-          {visibleNavItems.map((item) => {
+          {visibleNavItems.map((item, index) => {
             const Icon = item.icon
+            const localizedLabel = navLabelForLocale(item.id, item.label, appLocaleId)
+            const currentMajorGroup = sidebarMajorGroupForSection(item.id)
+            const previousMajorGroup = index > 0 ? sidebarMajorGroupForSection(visibleNavItems[index - 1].id) : undefined
+            const showMajorGroup = currentMajorGroup && currentMajorGroup.id !== previousMajorGroup?.id
             const badgeConfig = sidebarBadgeConfig[item.id]
-            const badge = buildSidebarBadge(badgeConfig?.count ?? 0, item.label, Boolean(badgeConfig?.urgent))
+            const badge = buildSidebarBadge(
+              badgeConfig?.count ?? 0,
+              localizedLabel,
+              Boolean(badgeConfig?.urgent),
+              Boolean(badgeConfig?.excellent),
+            )
+            const popupNotice = popupNoticeConfig[item.id]
+            const popupNoticeText = popupNotice ? formatPopupNoticeCount(popupNotice.count) : ''
+            const popupEscalated = popupNotice
+              ? shouldEscalatePopupNotice(popupNotice.createdAt, '2026-06-28T23:25:00+08:00')
+              : false
             const isProtected = Boolean(protectedPolicyForSection(item.id))
             const isUnlocked = unlockedSections.includes(item.id)
             return (
-              <button
-                className={[
-                  section === item.id ? 'active' : '',
-                  currentLayoutProfile.sidebar.locked ? 'nav-locked' : 'nav-unlocked',
-                  badge.isCritical ? 'nav-critical' : '',
-                  isProtected && !isUnlocked ? 'nav-protected' : '',
-                ].join(' ')}
-                draggable={!currentLayoutProfile.sidebar.locked}
-                key={item.id}
-                onClick={() => {
-                  if (currentLayoutProfile.sidebar.items.some((sidebarItem) => sidebarItem.id === item.id)) {
-                    openSection(item.id)
-                  }
-                }}
-                onDragEnd={() => {
-                  draggedNavId.current = null
-                }}
-                onDragOver={(event) => {
-                  if (!currentLayoutProfile.sidebar.locked) event.preventDefault()
-                }}
-                onDragStart={(event) => {
-                  if (currentLayoutProfile.sidebar.locked) return
-                  draggedNavId.current = item.id
-                  event.dataTransfer.effectAllowed = 'move'
-                  event.dataTransfer.setData('text/plain', item.id)
-                }}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  const draggedId = draggedNavId.current || event.dataTransfer.getData('text/plain')
-                  if (!draggedId || draggedId === item.id) return
-                  moveSidebarItem(draggedId, item.id)
-                  draggedNavId.current = null
-                }}
-                type="button"
-              >
-                <span className="nav-drag-handle" aria-hidden="true"><GripVertical size={14} /></span>
-                <Icon size={17} />
-                <span className="nav-label">{item.label}</span>
-                {isProtected && !isUnlocked && <Lock size={13} className="nav-lock-icon" />}
-                {badge.visible && (
-                  <span
-                    aria-label={badge.ariaLabel}
-                    className={`nav-count-badge tone-${badge.tone}`}
-                    title={badge.ariaLabel}
-                  >
-                    {badge.text}
+              <Fragment key={item.id}>
+                {showMajorGroup && <div className="nav-major-group">{currentMajorGroup.label}</div>}
+                <button
+                  className={[
+                    section === item.id ? 'active' : '',
+                    currentLayoutProfile.sidebar.locked ? 'nav-locked' : 'nav-unlocked',
+                    badge.isCritical ? 'nav-critical' : '',
+                    isProtected && !isUnlocked ? 'nav-protected' : '',
+                  ].join(' ')}
+                  draggable={!currentLayoutProfile.sidebar.locked}
+                  onClick={() => {
+                    if (currentLayoutProfile.sidebar.items.some((sidebarItem) => sidebarItem.id === item.id)) {
+                      openSection(item.id)
+                    }
+                  }}
+                  onDragEnd={() => {
+                    draggedNavId.current = null
+                  }}
+                  onDragOver={(event) => {
+                    if (!currentLayoutProfile.sidebar.locked) event.preventDefault()
+                  }}
+                  onDragStart={(event) => {
+                    if (currentLayoutProfile.sidebar.locked) return
+                    draggedNavId.current = item.id
+                    event.dataTransfer.effectAllowed = 'move'
+                    event.dataTransfer.setData('text/plain', item.id)
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault()
+                    const draggedId = draggedNavId.current || event.dataTransfer.getData('text/plain')
+                    if (!draggedId || draggedId === item.id) return
+                    moveSidebarItem(draggedId, item.id)
+                    draggedNavId.current = null
+                  }}
+                  type="button"
+                >
+                  <Icon size={17} />
+                  <span className="nav-label">
+                    {localizedLabel}
+                    {popupNotice && popupNoticeText && (
+                      <span
+                        className={`nav-popup-badge tone-${popupNoticeTone(popupNotice.level)}${popupEscalated ? ' escalated' : ''}`}
+                        title={popupEscalated ? '超过5分钟未处理，将通知负责人' : '待处理弹窗/指令'}
+                      >
+                        {popupNoticeText}
+                      </span>
+                    )}
                   </span>
-                )}
-              </button>
+                  {badge.visible && (
+                    <span
+                      aria-label={badge.ariaLabel}
+                      className={`nav-count-badge tone-${badge.tone}`}
+                      title={badge.ariaLabel}
+                    >
+                      {badge.text}
+                    </span>
+                  )}
+                </button>
+              </Fragment>
             )
           })}
         </nav>
+        <div className="sidebar-footer">
+          <span>Version {appVersion}</span>
+          <strong>Author: {appAuthor}</strong>
+        </div>
       </aside>
 
       <main
         className={`main ${currentLayout.locked ? 'layout-locked' : 'layout-unlocked'} ${layoutModeClass(currentLayout.mode)}`}
       >
-        <div className="top-shortcuts" aria-label="总览与系统后台快捷入口">
-          {topShortcutItems.map((item) => {
-            const Icon = item.icon
-            const badgeConfig = sidebarBadgeConfig[item.id]
-            const badge = buildSidebarBadge(badgeConfig?.count ?? 0, item.label, Boolean(badgeConfig?.urgent))
-            return (
+        <div className={interfaceSettings.showSystemTitle === false ? 'system-topbar title-hidden' : 'system-topbar'}>
+          <div className="system-title-block">
+            {interfaceSettings.showSystemTitle === false ? (
+              <>
+                <span>{systemTitleVisibilityText(false)}</span>
+                <strong>{productEditionName(productEditionId, appLocaleId)}</strong>
+              </>
+            ) : (
+              <>
+                <span>{productEditionName(productEditionId, appLocaleId)} / {productProfile.badge}</span>
+                <strong>{systemTitle}</strong>
+                <small>{systemTitleMeta} · Developer: Alex</small>
+              </>
+            )}
+          </div>
+          <div className="system-news-ticker" aria-label="系统资讯字幕">
+            <div className="system-news-track">
+              {[...topNewsTickerItems, ...topNewsTickerItems].map((item, index) => (
+                <span key={`${item}-${index}`}>{item}</span>
+              ))}
+            </div>
+          </div>
+          <div className="system-topbar-actions">
+            <div className="title-toggle" aria-label="系统标题显示开关">
               <button
-                aria-label={item.label}
-                className={section === item.id ? 'top-shortcut active' : 'top-shortcut'}
-                key={item.id}
-                onClick={() => openSection(item.id)}
-                title={item.label}
+                className={interfaceSettings.showSystemTitle === false ? 'segment' : 'segment active'}
+                onClick={() => setInterfaceSettings((settings) => ({ ...settings, showSystemTitle: true }))}
                 type="button"
               >
-                <Icon size={18} />
-                <span>{item.label}</span>
-                {badge.visible && (
-                  <b className={`nav-count-badge tone-${badge.tone}`}>{badge.text}</b>
-                )}
+                显示标题
               </button>
-            )
-          })}
+              <button
+                className={interfaceSettings.showSystemTitle === false ? 'segment active' : 'segment'}
+                onClick={() => setInterfaceSettings((settings) => ({ ...settings, showSystemTitle: false }))}
+                type="button"
+              >
+                隐藏标题
+              </button>
+            </div>
+            <div className="top-shortcuts" aria-label="总览与系统后台快捷入口">
+              {topShortcutItems.map((item) => {
+                const Icon = item.icon
+                const localizedLabel = navLabelForLocale(item.id, item.label, appLocaleId)
+                const badgeConfig = sidebarBadgeConfig[item.id]
+                const badge = buildSidebarBadge(
+                  badgeConfig?.count ?? 0,
+                  localizedLabel,
+                  Boolean(badgeConfig?.urgent),
+                  Boolean(badgeConfig?.excellent),
+                )
+                return (
+                  <button
+                    aria-label={localizedLabel}
+                    className={section === item.id ? 'top-shortcut active' : 'top-shortcut'}
+                    key={item.id}
+                    onClick={() => openSection(item.id)}
+                    title={localizedLabel}
+                    type="button"
+                  >
+                    <Icon size={16} />
+                    <span>{localizedLabel}</span>
+                    {badge.visible && (
+                      <b className={`nav-count-badge tone-${badge.tone}`}>{badge.text}</b>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
         <WorkspaceLayoutContext.Provider
           value={{
@@ -2195,7 +2788,7 @@ function App() {
             }
           />
           <GlobalSearchPanel
-            activeSectionLabel={navItemLookup.get(section)?.label ?? section}
+            activeSectionLabel={navLabelForLocale(section, activeSectionItem?.label ?? section, appLocaleId)}
             onOpenResult={openSearchResult}
             onQueryChange={setSearchQuery}
             query={searchQuery}
@@ -2204,7 +2797,7 @@ function App() {
           />
           {section === 'dashboard' && <Dashboard candidates={candidates} metrics={metrics} />}
           {section === 'admin' && <AdminConsole />}
-          {section === 'base' && <PlatformBase />}
+          {section === 'base' && <PlatformBase showHrReferences={showExplicitHrReferences} />}
           {section === 'blueprint' && <FusionBlueprint />}
           {section === 'candidates' && (
             <Candidates
@@ -2218,11 +2811,12 @@ function App() {
             />
           )}
           {section === 'talentLibrary' && <TalentLibrary candidates={candidates} updateCandidate={updateCandidate} />}
+          {section === 'organization' && <OrganizationImportCenter />}
           {section === 'performanceGoals' && <PerformanceGoalCenter />}
           {section === 'contracts' && <ContractCenter selected={selected} />}
           {section === 'first' && <FirstEvaluation selected={selected} updateSelected={updateSelected} />}
           {section === 'business' && <BusinessQuestionnaire selected={selected} />}
-          {section === 'accounts' && <RecruitingAccountHub />}
+          {section === 'accounts' && <RecruitingAccountHub visibleLanguageInterfaces={visibleLanguageInterfaces} />}
           {section === 'publishing' && <JobPublishingCenter />}
           {section === 'labor' && <LaborPartTime />}
           {section === 'jobseeker' && <JobSeekerModule />}
@@ -2237,13 +2831,16 @@ function App() {
           {section === 'autoDispatch' && <AutoDispatchCenter />}
           {section === 'invitationChannels' && <InvitationChannels />}
           {section === 'mail' && (
-            <MailWorkflow
+            <InterviewInvitationCenter
               addInvitationQueueItem={addInvitationQueueItem}
               queueItems={invitationQueueItems}
+              selected={selected}
+              updateSelected={updateSelected}
               updateInvitationQueueItem={updateInvitationQueueItem}
               updateInvitationRecordStatus={updateInvitationQueueItemStatus}
             />
           )}
+          {section === 'mailServer' && <MailServerCenter />}
           {section === 'reports' && <Reports candidates={candidates} />}
           {section === 'platform' && <PlatformPlan />}
           {section === 'theme' && (
@@ -2259,6 +2856,7 @@ function App() {
           {section === 'riskCompliance' && <RiskComplianceCenter />}
         </WorkspaceLayoutContext.Provider>
       </main>
+      <InputAssistantOverlay />
       {pendingProtectedSection && (
         <div className="access-modal-backdrop">
           <div className="access-modal">
@@ -2319,7 +2917,18 @@ function ThemeSelector({
   theme: ThemeId
   setTheme: (theme: ThemeId) => void
 }) {
-  const compactSidebarSections: Section[] = ['dashboard', 'publishing', 'candidates', 'talentLibrary', 'performanceGoals', 'contracts', 'aiInterview', 'mobileWork', 'review', 'autoDispatch', 'mail', 'reports', 'theme']
+  const compactSidebarSections: Section[] = ['dashboard', 'publishing', 'candidates', 'talentLibrary', 'performanceGoals', 'contracts', 'mobileWork', 'review', 'autoDispatch', 'mail', 'reports', 'theme']
+  const paletteControls: Array<{
+    key: 'primaryColor' | 'sidebarColor' | 'backgroundColor' | 'textColor' | 'cardColor' | 'lineColor'
+    label: string
+  }> = [
+    { key: 'primaryColor', label: '主色' },
+    { key: 'sidebarColor', label: '侧栏' },
+    { key: 'backgroundColor', label: '背景' },
+    { key: 'textColor', label: '文字' },
+    { key: 'cardColor', label: '卡片' },
+    { key: 'lineColor', label: '线条' },
+  ]
 
   return (
     <section
@@ -2331,92 +2940,100 @@ function ThemeSelector({
         title="界面皮肤"
         subtitle="可调整自定义调色盘、字体、字号、企业Logo、母菜单样式和左侧功能模块显示。"
       />
-      <div className="theme-grid">
-        {themes.map((item) => (
-          <button
-            className={`theme-card theme-${item.id} ${theme === item.id ? 'selected' : ''}`}
-            key={item.id}
-            onClick={() => setTheme(item.id)}
-            type="button"
-          >
-            <span className="theme-swatch">
-              <i />
-              <i />
-              <i />
-            </span>
-            <strong>{item.name}</strong>
-            <small>{item.note}</small>
-            {theme === item.id && <em>当前皮肤</em>}
-          </button>
-        ))}
-      </div>
-      <Card title="皮肤会影响的区域">
-        <div className="chips">
-          <span className="chip good">企业Logo</span>
-          <span className="chip good">企业名称</span>
-          <span className="chip good">侧边栏</span>
-          <span className="chip good">主按钮</span>
-          <span className="chip good">自定义调色盘</span>
-          <span className="chip good">自定义字体</span>
-          <span className="chip good">自定义字号</span>
-          <span className="chip good">徽标</span>
-          <span className="chip good">进度条</span>
-          <span className="chip good">提示框</span>
-          <span className="chip good">PWA主题色</span>
-        </div>
-      </Card>
+      <Card title="品牌皮肤一体化">
+        <div className="brand-skin-panel">
+          <div className="brand-skin-row preset-row">
+            <span className="skin-row-label">企业模板</span>
+            <div className="brand-preset-strip">
+              {enterpriseBrandPresets.map((preset) => (
+                <button
+                  className="brand-preset-pill"
+                  key={preset.brandName}
+                  onClick={() => setInterfaceSettings((settings) => applyEnterpriseBrandPreset(settings, preset))}
+                  type="button"
+                >
+                  <span style={{ background: preset.primaryColor }}>{preset.brandLogoText}</span>
+                  <strong>{preset.brandName}</strong>
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <Card title="企业Logo与品牌定制">
-        <div className="brand-preset-grid">
-          {enterpriseBrandPresets.map((preset) => (
-            <button
-              className="brand-preset-card"
-              key={preset.brandName}
-              onClick={() => setInterfaceSettings((settings) => applyEnterpriseBrandPreset(settings, preset))}
-              type="button"
-            >
-              <span style={{ background: preset.primaryColor }}>{preset.brandLogoText}</span>
-              <strong>{preset.brandName}</strong>
-              <small>{preset.brandSubtitle}</small>
-            </button>
-          ))}
-        </div>
-        <div className="form-grid">
-          <label>
-            <span>Logo文字</span>
-            <input
-              maxLength={4}
-              onChange={(event) =>
-                setInterfaceSettings((settings) => ({ ...settings, brandLogoText: event.target.value || 'AI' }))
-              }
-              value={interfaceSettings.brandLogoText}
-            />
-          </label>
-          <label>
-            <span>企业系统名称</span>
-            <input
-              onChange={(event) =>
-                setInterfaceSettings((settings) => ({ ...settings, brandName: event.target.value }))
-              }
-              value={interfaceSettings.brandName}
-            />
-          </label>
-          <label className="wide">
-            <span>系统副标题</span>
-            <input
-              onChange={(event) =>
-                setInterfaceSettings((settings) => ({ ...settings, brandSubtitle: event.target.value }))
-              }
-              value={interfaceSettings.brandSubtitle}
-            />
-          </label>
-        </div>
-      </Card>
+          <div className="brand-skin-row theme-row">
+            <span className="skin-row-label">界面皮肤</span>
+            <div className="theme-rail">
+              {themes.map((item) => (
+                <button
+                  className={`theme-rail-button theme-${item.id} ${theme === item.id ? 'selected' : ''}`}
+                  key={item.id}
+                  onClick={() => setTheme(item.id)}
+                  title={item.note}
+                  type="button"
+                >
+                  <span className="theme-swatch">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <strong>{item.name}</strong>
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div className="grid two">
-        <Card title="字体与字号">
-          <div className="form-grid">
-            <label>
+          <div className="brand-skin-row brand-row">
+            <span className="skin-row-label">Logo与平台</span>
+            <label className="compact-field logo-field">
+              <span>Logo</span>
+              <input
+                maxLength={4}
+                onChange={(event) =>
+                  setInterfaceSettings((settings) => ({ ...settings, brandLogoText: event.target.value || 'AI' }))
+                }
+                value={interfaceSettings.brandLogoText}
+              />
+            </label>
+            <label className="compact-field name-field">
+              <span>集团/中台/HR平台名称</span>
+              <input
+                onChange={(event) =>
+                  setInterfaceSettings((settings) => ({ ...settings, brandName: event.target.value }))
+                }
+                value={interfaceSettings.brandName}
+              />
+            </label>
+            <label className="compact-field subtitle-field">
+              <span>版本副标题</span>
+              <input
+                onChange={(event) =>
+                  setInterfaceSettings((settings) => ({ ...settings, brandSubtitle: event.target.value }))
+                }
+                value={interfaceSettings.brandSubtitle}
+              />
+            </label>
+          </div>
+
+          <div className="brand-skin-row palette-row">
+            <span className="skin-row-label">调色板</span>
+            <div className="palette-strip">
+              {paletteControls.map((control) => (
+                <label className="palette-strip-item" key={control.key}>
+                  <span>{control.label}</span>
+                  <input
+                    onChange={(event) =>
+                      setInterfaceSettings((settings) => ({ ...settings, [control.key]: event.target.value }))
+                    }
+                    type="color"
+                    value={interfaceSettings[control.key]}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="brand-skin-row font-row">
+            <span className="skin-row-label">字体字号</span>
+            <label className="compact-field">
               <span>字体</span>
               <select
                 onChange={(event) =>
@@ -2432,19 +3049,19 @@ function ThemeSelector({
                 ))}
               </select>
             </label>
-            <label>
-              <span>自定义字体名</span>
+            <label className="compact-field custom-font-field">
+              <span>自定义字体</span>
               <input
                 disabled={interfaceSettings.fontFamily !== 'custom'}
                 onChange={(event) =>
                   setInterfaceSettings((settings) => ({ ...settings, customFontFamily: event.target.value }))
                 }
-                placeholder="例如：PingFang SC, Microsoft YaHei"
+                placeholder="PingFang SC, Microsoft YaHei"
                 value={interfaceSettings.customFontFamily}
               />
             </label>
-            <label>
-              <span>字号：{interfaceSettings.fontSize}px</span>
+            <label className="compact-range">
+              <span>字号 {interfaceSettings.fontSize}px</span>
               <input
                 max="20"
                 min="12"
@@ -2458,130 +3075,58 @@ function ThemeSelector({
                 value={interfaceSettings.fontSize}
               />
             </label>
-            <label>
-              <span>文字颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, textColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.textColor}
-              />
-            </label>
-            <label>
-              <span>背景颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, backgroundColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.backgroundColor}
-              />
-            </label>
+            <div className="font-preview compact">
+              <strong>{interfaceSettings.brandName}</strong>
+              <p>{interfaceSettings.brandSubtitle}</p>
+            </div>
           </div>
-          <div className="font-preview">
-            <strong>{interfaceSettings.brandName}</strong>
-            <p>{interfaceSettings.brandSubtitle}。这里预览当前字体、字号、文字颜色和背景色。</p>
-          </div>
-        </Card>
 
-        <Card title="自定义调色盘">
-          <div className="palette-control-grid">
-            <label>
-              <span>企业主色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, primaryColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.primaryColor}
-              />
-            </label>
-            <label>
-              <span>侧边栏颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, sidebarColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.sidebarColor}
-              />
-            </label>
-            <label>
-              <span>背景颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, backgroundColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.backgroundColor}
-              />
-            </label>
-            <label>
-              <span>文字颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, textColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.textColor}
-              />
-            </label>
-            <label>
-              <span>卡片颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, cardColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.cardColor}
-              />
-            </label>
-            <label>
-              <span>线条颜色</span>
-              <input
-                onChange={(event) =>
-                  setInterfaceSettings((settings) => ({ ...settings, lineColor: event.target.value }))
-                }
-                type="color"
-                value={interfaceSettings.lineColor}
-              />
-            </label>
+          <div className="brand-skin-row scope-row">
+            <span className="skin-row-label">影响范围</span>
+            <div className="chips compact">
+              <span className="chip good">企业Logo</span>
+              <span className="chip good">企业名称</span>
+              <span className="chip good">侧边栏</span>
+              <span className="chip good">主按钮</span>
+              <span className="chip good">字体字号</span>
+              <span className="chip good">徽标</span>
+              <span className="chip good">进度条</span>
+              <span className="chip good">提示框</span>
+            </div>
           </div>
-          <div className="palette-preview">
-            {[
-              ['主色', interfaceSettings.primaryColor],
-              ['侧栏', interfaceSettings.sidebarColor],
-              ['背景', interfaceSettings.backgroundColor],
-              ['文字', interfaceSettings.textColor],
-              ['卡片', interfaceSettings.cardColor],
-              ['线条', interfaceSettings.lineColor],
-            ].map(([label, color]) => (
-              <span key={label}>
-                <i style={{ background: color }} />
-                {label}
-              </span>
+        </div>
+      </Card>
+
+      <Card title="角色权限与界面预设">
+        <div className="permission-interface-panel">
+          <div className="permission-interface-head">
+            <strong>{summarizeHrPermissionSystem()}</strong>
+            <p>不同角色进入系统后看到不同菜单、数据和审批按钮；正式版会接账号、部门、岗位和审计日志。</p>
+          </div>
+          <div className="permission-flow-strip">
+            {permissionLevels.map((level, index) => (
+              <div className="permission-flow-card" key={level.id}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <strong>{level.name}</strong>
+                <p>{level.roles.join(' / ')}</p>
+              </div>
             ))}
           </div>
-        </Card>
-
-        <Card title="背景色块">
-          <div className="preset-grid">
-            {colorPresets.map((preset) => (
-              <button
-                className="preset-card"
-                key={preset.name}
-                onClick={() => setInterfaceSettings((settings) => applyColorPreset(settings, preset))}
-                type="button"
-              >
-                <span style={{ background: preset.background }} />
-                <strong>{preset.name}</strong>
-                <small>{preset.background} / {preset.text}</small>
-              </button>
+          <div className="permission-module-row">
+            {hrFunctionModules.slice(0, 6).map((module) => (
+              <div className="permission-module-pill" key={module.id}>
+                <strong>{module.name}</strong>
+                <span>{module.managerRole}</span>
+                <small>{module.executorRole}</small>
+              </div>
             ))}
           </div>
-        </Card>
-      </div>
+          <div className="notice compact">
+            <strong>入口说明：</strong>
+            这里的“入口”不是登录入口，而是候选人、员工、主管或管理员进入具体流程的通道；后续菜单会尽量改成“通道/工作端/后台”这种更明确的名字。
+          </div>
+        </div>
+      </Card>
 
       <Card title="界面模块显示">
         <div className="sidebar-menu-summary">
@@ -2698,7 +3243,6 @@ function ThemeSelector({
         </div>
         <div className="sidebar-menu-preview">
           <button className="nav-locked active" type="button">
-            <span className="nav-drag-handle"><GripVertical size={14} /></span>
             <Palette size={17} />
             <span className="nav-label">母菜单预览</span>
             <span className="nav-count-badge tone-blue">8</span>
@@ -2780,6 +3324,17 @@ function Dashboard({ candidates, metrics }: { candidates: Candidate[]; metrics: 
   ] as const
   const dispatchBoard = buildAutoDispatchBoard(defaultAutoDispatchCases, new Date('2026-06-20T12:00:00+08:00'))
   const planSummary = deliveryPlanSummary(deliveryStages)
+  const recruitingMainFlowAcceleration = useMemo(() => buildRecruitingMainFlowAcceleration({
+    mailDashboard: buildMailServerDashboard({
+      accounts: defaultMailServerAccounts,
+      mails: defaultResumeMailBatch,
+    }),
+    pipeline: buildBossRecruitingPipeline({
+      candidates: bossRecruitingDemoCandidates,
+      now: bossRecruitingDemoNow,
+    }),
+    resumeRatings: defaultResumeMailBatch.map((mail) => rateBossMailboxResume(parseResumeMailToRatingInput(mail))),
+  }), [])
 
   return (
     <section>
@@ -2860,6 +3415,7 @@ function Dashboard({ candidates, metrics }: { candidates: Candidate[]; metrics: 
         <Stat title="待提交作业" value={metrics.homeworkPending} note="跟踪作业态度" color="yellow" />
         <Stat title="S/A候选人" value={metrics.highLevel} note="优先邀约" color="green" />
       </div>
+      <RecruitingMainFlowAccelerator model={recruitingMainFlowAcceleration} />
       <Card title="Demo演示系统">
         <div className="demo-system-head">
           <div>
@@ -3066,12 +3622,75 @@ function Dashboard({ candidates, metrics }: { candidates: Candidate[]; metrics: 
   )
 }
 
+function RecruitingMainFlowAccelerator({ model }: { model: RecruitingMainFlowAcceleration }) {
+  const summaryCards = [
+    { label: '候选入口', value: model.summary.totalCandidates, note: 'BOSS/邮箱/人工导入' },
+    { label: '邮件简历', value: model.summary.emailResumes, note: '已进入结构化评分' },
+    { label: '可邀约', value: model.summary.readyToInvite, note: '优先生成草稿' },
+    { label: '人工复核', value: model.summary.manualReview, note: '敏感或异常项' },
+    { label: '已确认', value: model.summary.humanConfirmed, note: '可由人工发送' },
+  ]
+
+  return (
+    <Card title="招聘主流程加速台" action={<span className="badge level-A">加速 {model.accelerationScore}%</span>}>
+      <div className="recruiting-accelerator-head">
+        {summaryCards.map((card) => (
+          <div className="recruiting-accelerator-stat" key={card.label}>
+            <span>{card.label}</span>
+            <strong>{card.value}</strong>
+            <small>{card.note}</small>
+          </div>
+        ))}
+      </div>
+      <div className="recruiting-accelerator-flow" aria-label="招聘主流程加速阶段">
+        {model.stages.map((stage, index) => (
+          <div className={`recruiting-accelerator-stage tone-${stage.tone}`} key={stage.id}>
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <strong>{stage.label}</strong>
+              <p>{stage.done}/{stage.target} · {stage.percent}%</p>
+            </div>
+            <div className="recruiting-accelerator-bar">
+              <i style={{ width: `${stage.percent}%` }} />
+            </div>
+            <small>{stage.nextAction}</small>
+          </div>
+        ))}
+      </div>
+      <div className="recruiting-accelerator-bottom">
+        <div className="notice compact">
+          <strong>当前瓶颈：</strong>
+          {model.bottleneck}
+        </div>
+        <ol className="recruiting-accelerator-actions">
+          {model.actionPlan.map((action) => (
+            <li key={action}>{action}</li>
+          ))}
+        </ol>
+      </div>
+    </Card>
+  )
+}
+
 function AdminConsole() {
   const operatorCount = 12
   const recruitingAccountCount = 16
   const recommended = recommendedEdition(operatorCount, recruitingAccountCount)
   const dataBackupInputRef = useRef<HTMLInputElement | null>(null)
   const [dataBackupStatus, setDataBackupStatus] = useState('本机数据保存已启用，可导出备份或从备份恢复。')
+  const [approvedHotBackupRoles, setApprovedHotBackupRoles] = useState<string[]>(['老板账号', '系统管理员'])
+  const [customAgentName, setCustomAgentName] = useState('')
+  const [customAgentEndpoint, setCustomAgentEndpoint] = useState('')
+  const [customAgentConnectors, setCustomAgentConnectors] = useState<AgentConnector[]>(() =>
+    readPersistedValue(browserLocalStorage(), localPersistenceKeys.customAgentConnectors, []),
+  )
+  const allAgentConnectors = useMemo(() => mergeAgentConnectors(customAgentConnectors), [customAgentConnectors])
+  const popupAgentConfig = useMemo(() => buildPopupNotificationConfig(), [])
+  const warehousePlan = useMemo(() => buildWarehousePlan(), [])
+  const warehouseEncryption = useMemo(() => summarizeWarehouseEncryption(), [])
+  const backupSummary = summarizeBackupPolicies(defaultBackupPolicies)
+  const hotBackupSummary = summarizeHotBackupPolicies(hotBackupPolicies)
+  const hotBackupReady = hotBackupApprovalReady(approvedHotBackupRoles.length)
   const adminUsers = [
     {
       name: '王主管',
@@ -3137,6 +3756,23 @@ function AdminConsole() {
     }
     setDataBackupStatus(`已清空 ${result.clearedKeys.length} 类本机数据，刷新页面后恢复演示默认数据。`)
   }
+  const toggleHotBackupApprover = (role: string) => {
+    setApprovedHotBackupRoles((roles) =>
+      roles.includes(role) ? roles.filter((item) => item !== role) : [...roles, role],
+    )
+  }
+  const addCustomAgentConnector = () => {
+    const name = customAgentName.trim()
+    if (!name) return
+    const connector = buildCustomAgentConnector(name, customAgentEndpoint.trim() || undefined)
+    setCustomAgentConnectors((connectors) => mergeAgentConnectors([...connectors, connector]).filter((item) => item.kind === 'custom'))
+    setCustomAgentName('')
+    setCustomAgentEndpoint('')
+  }
+
+  useEffect(() => {
+    writePersistedValue(browserLocalStorage(), localPersistenceKeys.customAgentConnectors, customAgentConnectors)
+  }, [customAgentConnectors])
 
   return (
     <section>
@@ -3205,6 +3841,147 @@ function AdminConsole() {
           </div>
         </Card>
 
+        <Card title="容灾热备份最高权限">
+          <div className="hot-backup-approval">
+            <div className={hotBackupReady ? 'hot-backup-gate ready' : 'hot-backup-gate locked'}>
+              <span>{hotBackupReady ? '可进入审批流' : '禁止执行'}</span>
+              <strong>{approvedHotBackupRoles.length}/{hotBackupApprovalPrinciple.minimumTopApprovals} 最高审批</strong>
+              <p>{hotBackupApprovalPrinciple.rule}</p>
+            </div>
+            <div className="hot-approver-grid">
+              {['老板账号', '系统管理员', '财务负责人', '法务负责人', '技术负责人'].map((role) => (
+                <button
+                  className={approvedHotBackupRoles.includes(role) ? 'active' : ''}
+                  key={role}
+                  onClick={() => toggleHotBackupApprover(role)}
+                  type="button"
+                >
+                  {role}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="hot-backup-grid">
+            {hotBackupPolicies.map((policy) => (
+              <div className={`hot-backup-card risk-${policy.riskLevel}`} key={policy.id}>
+                <div>
+                  <strong>{policy.name}</strong>
+                  <span>{policy.permissionLevel} / {policy.riskLevel}</span>
+                </div>
+                <p>{policy.scenario}</p>
+                <small>{policy.approvalNote}</small>
+                <em>至少 {policy.minimumTopApprovals} 个最高审批人同时同意</em>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Agent接入与自定义Agent">
+          <div className="continuity-agent-grid">
+            {allAgentConnectors.map((connector) => (
+              <div className={connector.kind === 'recommended' ? 'continuity-agent-card recommended' : 'continuity-agent-card'} key={connector.id}>
+                <div>
+                  <strong>{connector.name}</strong>
+                  <span>{connector.status}</span>
+                </div>
+                <p>{connector.endpointHint}</p>
+                <div className="mini-chip-grid">
+                  {connector.capability.map((capability) => (
+                    <span className="mini-chip on" key={capability}>{capability}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="custom-agent-row">
+            <input
+              onChange={(event) => setCustomAgentName(event.target.value)}
+              placeholder="自定义Agent名称"
+              value={customAgentName}
+            />
+            <input
+              onChange={(event) => setCustomAgentEndpoint(event.target.value)}
+              placeholder="Webhook / 本地地址 / API说明"
+              value={customAgentEndpoint}
+            />
+            <button className="button primary" onClick={addCustomAgentConnector} type="button">新增Agent</button>
+          </div>
+        </Card>
+
+        <Card title="弹窗通知Agent设置">
+          <div className="popup-agent-panel">
+            <div className="notice">
+              一级菜单文字右上角的小数字代表待处理弹窗/指令；超过 {popupAgentConfig.escalateAfterMinutes} 分钟未处理，系统进入负责人通知。
+            </div>
+            <div className="mini-chip-grid">
+              {popupAgentConfig.channels.map((channel) => (
+                <span className="mini-chip on" key={channel}>{channel}</span>
+              ))}
+            </div>
+            <div className="popup-owner-grid">
+              {popupAgentConfig.ownerRules.map((rule) => (
+                <div className="popup-owner-card" key={rule.owner}>
+                  <strong>{rule.owner}</strong>
+                  <p>{rule.scope}</p>
+                  <small>{rule.fallbackChannels.join(' / ')}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        <Card title="数据建仓与加密">
+          <div className="warehouse-panel">
+            <div className={warehousePlan.canRunNow ? 'warehouse-hero ready' : 'warehouse-hero waiting'}>
+              <span>{warehousePlan.statusText}</span>
+              <strong>{describeWarehouseSchedule(warehousePlan.schedule)}</strong>
+              <p>{warehousePlan.nextRunText}</p>
+            </div>
+            <div className="warehouse-job-grid">
+              {defaultWarehouseUpstreamJobs.map((job) => (
+                <div className={`warehouse-job-card status-${job.status}`} key={job.id}>
+                  <strong>{job.name}</strong>
+                  <span>{job.status === 'done' ? '已完成' : job.status === 'running' ? '运行中' : job.status === 'waiting' ? '等待中' : '阻塞'}</span>
+                </div>
+              ))}
+            </div>
+            <div className="notice compact">
+              <strong>加密回答：</strong>
+              数据建仓可以加密；代码仓建议用私有仓库、权限、签名和加密备份保护，密钥不写进前端代码。
+            </div>
+            <div className="warehouse-encryption-list">
+              {warehouseEncryptionControls.map((control) => (
+                <div className="warehouse-encryption-item" key={control.id}>
+                  <strong>{control.name}</strong>
+                  <p>{control.description}</p>
+                </div>
+              ))}
+            </div>
+            <p className="warehouse-summary">{warehouseEncryption.summary}</p>
+          </div>
+        </Card>
+
+        <Card title="系统备份策略">
+          <div className="backup-summary-strip">
+            <div><span>备份范围</span><strong>{backupSummary.scopeCount}</strong></div>
+            <div><span>可恢复项</span><strong>{backupSummary.failoverReadyCount}</strong></div>
+            <div><span>责任角色</span><strong>{backupSummary.ownerCount}</strong></div>
+            <div><span>热备份类型</span><strong>{hotBackupSummary.policyCount}</strong></div>
+          </div>
+          <div className="backup-policy-grid">
+            {defaultBackupPolicies.map((policy) => (
+              <div className="backup-policy-card" key={policy.id}>
+                <div>
+                  <strong>{policy.scope}</strong>
+                  <span>{policy.tier}</span>
+                </div>
+                <p>{policy.frequency}</p>
+                <small>{policy.failoverAction}</small>
+              </div>
+            ))}
+          </div>
+        </Card>
+
         <Card title="版本等级建议">
           <div className="edition-grid">
             {systemEditions.map((edition) => (
@@ -3222,7 +3999,7 @@ function AdminConsole() {
       </div>
 
       <div className="admin-brick-grid">
-        <Card title="四级权限体系">
+        <Card title="九级权限体系">
           <div className="permission-level-grid">
             {permissionLevels.map((level) => (
               <div className="permission-level-card" key={level.id}>
@@ -3324,11 +4101,11 @@ function AdminConsole() {
   )
 }
 
-function PlatformBase() {
+function PlatformBase({ showHrReferences }: { showHrReferences: boolean }) {
   const [modules, setModules] = useState(platformModules)
   const [workflow, setWorkflow] = useState(defaultRecruitingWorkflow)
-  const visibleModules = showExplicitHrReferences ? modules : modules.filter((module) => module.id !== 'hr-reference-library')
-  const visibleWorkflow = showExplicitHrReferences ? workflow : workflow.filter((step) => step.moduleId !== 'hr-reference-library')
+  const visibleModules = showHrReferences ? modules : modules.filter((module) => module.id !== 'hr-reference-library')
+  const visibleWorkflow = showHrReferences ? workflow : workflow.filter((step) => step.moduleId !== 'hr-reference-library')
   const activeWorkflow = composeWorkflow(visibleWorkflow, visibleModules)
   const dependencyIssues = validateModuleDependencies(visibleModules)
   const hrReferenceSummary = hrReferenceCoverageSummary()
@@ -3373,7 +4150,7 @@ function PlatformBase() {
         </Card>
       </div>
 
-      {showExplicitHrReferences && (
+      {showHrReferences && (
         <Card title="国际版：国际HR参考库">
           <div className="hr-reference-head">
             <div>
@@ -3515,29 +4292,28 @@ function FusionBlueprint() {
         title="V1.2 融合蓝图"
         subtitle="V1.2正式吸收1.0和1.1：重叠部分取更完整的一版，不重叠的作为补充模块并入同一套系统。"
       />
-      <div className="grid two">
-        <Card title="融合原则">
-          <ol className="sop">
-            <li>1.0保留：系统骨架、候选人池、简历风险、岗位画像、报表、多端路线。</li>
-            <li>1.1吸收：9维初试、录音解析、三轮作业、销售专项问卷、端口Agent。</li>
-            <li>重叠模块：以更可开发、更可量化、更有字段和SOP的版本为准。</li>
-            <li>最终交付：同一套Web/PWA主系统，共用候选人档案、评分、问卷、报表和权限。</li>
-          </ol>
-        </Card>
-        <Card title="融合后模块树">
-          <div className="module-list">
-            {mergedModules.map((module) => (
-              <div className="module-item" key={module.name}>
-                <div>
-                  <strong>{module.name}</strong>
-                  <p>{module.content}</p>
-                </div>
-                <span className="badge">{module.from}</span>
+      <Card title="融合原则">
+        <ol className="sop">
+          <li>1.0保留：系统骨架、候选人池、简历风险、岗位画像、报表、多端路线。</li>
+          <li>1.1吸收：9维初试、录音解析、三轮作业、销售专项问卷、端口Agent。</li>
+          <li>重叠模块：以更可开发、更可量化、更有字段和SOP的版本为准。</li>
+          <li>最终交付：同一套Web/PWA主系统，共用候选人档案、评分、问卷、报表和权限。</li>
+        </ol>
+      </Card>
+      <Card title="融合后模块树">
+        <div className="module-list fusion-module-grid">
+          {mergedModules.map((module, index) => (
+            <div className="module-item fusion-module-item" draggable key={module.name}>
+              <span className="fusion-module-index">{String(index + 1).padStart(2, '0')}</span>
+              <div>
+                <strong>{module.name}</strong>
+                <p>{module.content}</p>
               </div>
-            ))}
-          </div>
-        </Card>
-      </div>
+              <span className="badge">{module.from}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
       <Card title="融合后开发优先级">
         <div className="table-wrap">
           <table>
@@ -3936,6 +4712,12 @@ function Candidates({
         timeoutMinutes: 120,
       })
     : null
+  const greetingQueuePreview = sortedCandidates
+    .filter((candidate) => ['待初试', '储备'].includes(candidate.status))
+    .slice(0, 5)
+  const highScoreInvitePreview = followupQueue
+    .filter(({ strategy }) => classifyCandidateInvitationTier(strategy).allowQueue)
+    .slice(0, 5)
   const sortOptions: Array<{ id: CandidatePoolSort; label: string }> = [
     { id: 'newest', label: '最新投递' },
     { id: 'oldest', label: '最早投递' },
@@ -4015,6 +4797,29 @@ function Candidates({
       ].slice(0, 12),
     })
   }
+  const markGreetingQueueCandidates = () => {
+    greetingQueuePreview.slice(0, 5).forEach((candidate) => {
+      updateCandidate(candidate.id, {
+        customFlags: Array.from(new Set([...candidate.customFlags, '主动打招呼队列'])),
+        operationLog: [
+          {
+            action: '加入主动打招呼队列',
+            at: new Date().toISOString(),
+            note: '只生成问候草稿和人工确认队列，不自动外发。',
+            fromStatus: candidate.status,
+            toStatus: candidate.status,
+          },
+          ...(candidate.operationLog ?? []),
+        ].slice(0, 12),
+      })
+    })
+  }
+  const queueHighScoreCandidatesForInvitation = () => {
+    highScoreInvitePreview.slice(0, 3).forEach(({ candidate, strategy }) => {
+      const tier = classifyCandidateInvitationTier(strategy)
+      queueCandidateForInvitation(candidate, tier.action)
+    })
+  }
   const updateResumeImportDraft = <Key extends keyof CandidateResumeImportDraft>(
     key: Key,
     value: CandidateResumeImportDraft[Key],
@@ -4052,6 +4857,38 @@ function Candidates({
           </div>
         }
       />
+      <Card title="候选人高频动作">
+        <div className="candidate-action-grid">
+          <div className="candidate-action-card">
+            <div>
+              <strong>主动打招呼队列</strong>
+              <p>BOSS授权接口或人工确认队列使用，只生成问候草稿、限频提醒和操作日志。</p>
+              <div className="mini-chip-grid">
+                {greetingQueuePreview.slice(0, 4).map((candidate) => (
+                  <span className="mini-chip on" key={`greeting-${candidate.id}`}>{candidate.name}</span>
+                ))}
+              </div>
+            </div>
+            <button className="button primary" onClick={markGreetingQueueCandidates} type="button">
+              加入打招呼
+            </button>
+          </div>
+          <div className="candidate-action-card">
+            <div>
+              <strong>高分简历邀约</strong>
+              <p>收到简历并筛选不错的人，进入邮箱、短信、电话或平台消息的邀约草稿队列。</p>
+              <div className="mini-chip-grid">
+                {highScoreInvitePreview.slice(0, 4).map(({ candidate }) => (
+                  <span className="mini-chip on" key={`invite-${candidate.id}`}>{candidate.name}</span>
+                ))}
+              </div>
+            </div>
+            <button className="button primary" onClick={queueHighScoreCandidatesForInvitation} type="button">
+              加入邀约
+            </button>
+          </div>
+        </div>
+      </Card>
       <Card title="简历录入/导入">
         <div className="resume-import-panel">
           <div className="resume-import-main">
@@ -4621,6 +5458,10 @@ function TalentLibrary({
     'secondInterview',
     'finalInterview',
   ]
+  const horizontalResumeGroupIds: TalentLibraryGroupId[] = ['qualified', 'highMatch']
+  const cardResumeGroupIds = board.groups
+    .map((group) => group.id)
+    .filter((groupId) => !horizontalResumeGroupIds.includes(groupId))
   const archiveCandidateById = (candidateId: number, status: CandidateStatus, note: string) => {
     const candidate = candidates.find((item) => item.id === candidateId)
     if (!candidate) return
@@ -4667,27 +5508,99 @@ function TalentLibrary({
             这个简历库不是单纯的收纳夹，而是候选人池、面试档案、薪酬谈判和后续维护的一体化归档层。
           </div>
         </Card>
-        <Card title="重点库分布">
-          <div className="talent-library-strip">
-            {focusGroups.map((groupId) => {
-              const group = board.groupsById[groupId]
-
-              return (
-                <div className={`talent-library-pill tone-${group.tone}`} key={group.id}>
-                  <span>{group.label}</span>
-                  <strong>{group.candidates.length}</strong>
-                </div>
-              )
-            })}
-          </div>
+        <Card title="重点库说明">
           <div className="notice">
             默认展示高级经营者、高级管理者、高级业务人员、高级技术人员、高匹配度和条件谈不拢猎头库；后续可把每个库点开成独立列表。
           </div>
         </Card>
       </div>
 
+      <Card title="重点库分布">
+        <div className="talent-library-strip focus-library-strip">
+          {focusGroups.map((groupId) => {
+            const group = board.groupsById[groupId]
+
+            return (
+              <div className={`talent-library-pill tone-${group.tone}`} key={group.id}>
+                <span>{group.label}</span>
+                <strong>{group.candidates.length}</strong>
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
+      <Card title="合格人才简历横排">
+        <div className="qualified-resume-board">
+          {horizontalResumeGroupIds.map((groupId) => {
+            const group = board.groupsById[groupId]
+
+            return (
+              <div className={`qualified-resume-section tone-${group.tone}`} key={group.id}>
+                <div className="qualified-resume-section-head">
+                  <div>
+                    <strong>{group.label}</strong>
+                    <p>{group.description}</p>
+                  </div>
+                  <span>{group.candidates.length} 人</span>
+                </div>
+                <div className="qualified-resume-list">
+                  {group.candidates.length ? (
+                    group.candidates.map((candidate) => (
+                      <div className="qualified-resume-row" key={`${group.id}-${candidate.id}`}>
+                        <div className="qualified-resume-main">
+                          <strong>{candidate.name}</strong>
+                          <p>{candidate.postName} / {candidate.status}</p>
+                        </div>
+                        <div className="qualified-resume-score">
+                          <span className={`badge level-${candidate.totalLevel}`}>{candidate.totalLevel}</span>
+                          <strong>{candidate.totalScore}分</strong>
+                        </div>
+                        <div className="qualified-resume-tags">
+                          {candidate.tags.slice(0, 4).map((tag) => (
+                            <span className="mini-chip on" key={`${candidate.id}-${tag}`}>{tag}</span>
+                          ))}
+                        </div>
+                        <div className="qualified-resume-salary">
+                          <span>{candidate.expectedSalaryMin}-{candidate.expectedSalaryMax}K</span>
+                          <small>{candidate.reason}</small>
+                        </div>
+                        <div className="library-row-actions">
+                          <button
+                            className="table-action"
+                            onClick={() => archiveCandidateById(candidate.id, '推荐复试', `从${group.label}转入面试邀约`)}
+                            type="button"
+                          >
+                            邀约
+                          </button>
+                          <button
+                            className="table-action"
+                            onClick={() => archiveCandidateById(candidate.id, '储备', `从${group.label}转入储备维护`)}
+                            type="button"
+                          >
+                            储备
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="empty-state small">
+                      <strong>暂无合格简历</strong>
+                      <p>候选人达到合格或高匹配标准后，会自动横向出现在这里。</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
       <div className="library-grid">
-        {board.groups.map((group) => (
+        {cardResumeGroupIds.map((groupId) => {
+          const group = board.groupsById[groupId]
+
+          return (
           <Card title={group.label} key={group.id}>
             <p className="muted">{group.description}</p>
             <div className="mini-chip-grid">
@@ -4732,7 +5645,8 @@ function TalentLibrary({
               )}
             </div>
           </Card>
-        ))}
+          )
+        })}
       </div>
     </section>
   )
@@ -6038,7 +6952,435 @@ function JobPublishingCenter() {
   )
 }
 
-function RecruitingAccountHub() {
+function OrganizationImportTreeItem({ node }: { node: OrganizationImportNode }) {
+  return (
+    <div className={`organization-tree-node level-${node.level}`}>
+      <div className="organization-tree-row">
+        <div>
+          <strong>{node.unitName}</strong>
+          <p>{node.level} / 上级：{node.parentName || '无'} / 负责人：{node.owner}</p>
+        </div>
+        <div className="organization-tree-meta">
+          <span>{node.plannedHeadcount}编</span>
+          <span>{node.activeHeadcount}在岗</span>
+          {node.gapHeadcount > 0 && <b>{node.gapHeadcount}缺口</b>}
+        </div>
+      </div>
+      <div className="mini-chip-grid">
+        <span className={node.priority === '高' ? 'mini-chip warn' : 'mini-chip on'}>{node.priority}优先级</span>
+        <span className="mini-chip">{node.roleTitle}</span>
+        <span className="mini-chip">{node.performanceGoal}</span>
+      </div>
+      {node.children.length > 0 && (
+        <div className="organization-tree-children">
+          {node.children.map((child) => (
+            <OrganizationImportTreeItem key={child.id} node={child} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function OrganizationImportCenter() {
+  const appStorage = browserLocalStorage()
+  const draggedOrganizationUnit = useRef<string | null>(null)
+  const [selectedTemplateId, setSelectedTemplateId] = useState<OrganizationCompanyTemplateId>(() => {
+    const savedTemplateId = readPersistedValue<OrganizationCompanyTemplateId>(
+      appStorage,
+      localPersistenceKeys.organizationTemplateId,
+      'micro',
+    )
+    return organizationCompanyTemplates.some((templateItem) => templateItem.id === savedTemplateId) ? savedTemplateId : 'micro'
+  })
+  const [importText, setImportText] = useState(() =>
+    readPersistedValue(appStorage, localPersistenceKeys.organizationImportText, defaultOrganizationImportText),
+  )
+  const [selectedChartFormatId, setSelectedChartFormatId] = useState<OrganizationChartFormatId>(() =>
+    readPersistedValue(appStorage, localPersistenceKeys.organizationChartFormatId, 'group'),
+  )
+  const [selectedParentName, setSelectedParentName] = useState('')
+  const [crossReportFrom, setCrossReportFrom] = useState('')
+  const [crossReportTo, setCrossReportTo] = useState('')
+  const [crossReports, setCrossReports] = useState<OrganizationReportingLine[]>(() =>
+    readPersistedValue(appStorage, localPersistenceKeys.organizationCrossReports, []),
+  )
+  const selectedOrganizationTemplate = getOrganizationCompanyTemplate(selectedTemplateId)
+  const selectedChartFormat =
+    organizationChartDefaultFormats.find((format) => format.id === selectedChartFormatId) ?? organizationChartDefaultFormats[1]
+  const organizationTemplateCategoryIds = Object.keys(organizationCompanyTemplateCategories) as OrganizationCompanyTemplateCategory[]
+  const rows = useMemo(() => parseOrganizationImportText(importText), [importText])
+  const organizationNames = useMemo(() => rows.map((row) => row.unitName), [rows])
+  const validCrossReports = useMemo(() => {
+    const names = new Set(organizationNames)
+    return crossReports.filter((line) => names.has(line.fromUnitName) && names.has(line.toUnitName))
+  }, [crossReports, organizationNames])
+  const summary = useMemo(() => summarizeOrganizationImport(rows), [rows])
+  const chartSummary = useMemo(() => summarizeOrganizationChart(rows, validCrossReports), [rows, validCrossReports])
+  const nodeDepths = useMemo(() => organizationNodeDepths(rows), [rows])
+  const reportingLines = useMemo(() => buildOrganizationReportingLines(rows, validCrossReports), [rows, validCrossReports])
+  const tree = useMemo(() => buildOrganizationImportTree(rows), [rows])
+  const departmentBriefs = useMemo(() => organizationRowsToDepartmentBriefs(rows), [rows])
+  const generatedPlan = useMemo(
+    () =>
+      buildOrganizationHiringPlan({
+        companyIntro: '组织架构导入来自绩效管理系统、Excel或HR手工维护表。',
+        departmentBriefs,
+        industryIntro: '用于岗位发布、招聘编制、绩效目标和候选人分级。',
+        voiceTranscript: '导入后系统按公司、事业部、部门、小组、岗位形成层级关系，并计算缺编岗位。',
+      }),
+    [departmentBriefs],
+  )
+  const gapRows = rows.filter((row) => row.plannedHeadcount > row.activeHeadcount)
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.organizationImportText, importText)
+  }, [appStorage, importText])
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.organizationTemplateId, selectedTemplateId)
+  }, [appStorage, selectedTemplateId])
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.organizationChartFormatId, selectedChartFormatId)
+  }, [appStorage, selectedChartFormatId])
+
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.organizationCrossReports, validCrossReports)
+  }, [appStorage, validCrossReports])
+
+  function handleOrganizationFile(file: File | undefined) {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => setImportText(String(reader.result ?? ''))
+    reader.readAsText(file)
+  }
+
+  function applyOrganizationTemplate(templateId: OrganizationCompanyTemplateId) {
+    setSelectedTemplateId(templateId)
+    const nextText = organizationTemplateToImportText(templateId)
+    const nextRows = parseOrganizationImportText(nextText)
+    setImportText(nextText)
+    setSelectedParentName(nextRows[0]?.unitName ?? '')
+    setCrossReports(suggestOrganizationCrossReports(nextRows))
+    setCrossReportFrom('')
+    setCrossReportTo('')
+  }
+
+  function addOrganizationChildNode() {
+    const parentName = selectedParentName || rows[0]?.unitName || ''
+    const nextRows = appendOrganizationChild(rows, parentName)
+    setImportText(organizationRowsToImportText(nextRows))
+    setSelectedParentName(nextRows[nextRows.length - 1]?.unitName ?? parentName)
+  }
+
+  function moveOrganizationNode(unitName: string, newParentName: string) {
+    const nextRows = moveOrganizationUnit(rows, unitName, newParentName)
+    if (nextRows === rows) return
+    setImportText(organizationRowsToImportText(nextRows))
+    setSelectedParentName(newParentName || unitName)
+  }
+
+  function addCrossReportLine() {
+    const fromUnitName = crossReportFrom || rows.find((row) => row.parentName)?.unitName || ''
+    const toUnitName = crossReportTo || rows[0]?.unitName || ''
+    const nextLine = createOrganizationCrossReport(rows, fromUnitName, toUnitName)
+    if (!nextLine) return
+    setCrossReports((lines) => {
+      const merged = new Map(lines.map((line) => [line.id, line]))
+      merged.set(nextLine.id, nextLine)
+      return Array.from(merged.values())
+    })
+  }
+
+  function addSuggestedCrossReports() {
+    const suggestions = suggestOrganizationCrossReports(rows)
+    setCrossReports((lines) => {
+      const merged = new Map(lines.map((line) => [line.id, line]))
+      suggestions.forEach((line) => merged.set(line.id, line))
+      return Array.from(merged.values())
+    })
+  }
+
+  return (
+    <section>
+      <PageTitle
+        title="组织架构导入中心"
+        subtitle="从绩效系统、Excel、CSV或文本表导入组织层级，形成公司、事业部、部门、小组、岗位和编制缺口。"
+        action={
+          <>
+            <button className="button" onClick={() => applyOrganizationTemplate(selectedTemplateId)} type="button">套用当前类型</button>
+            <button className="button primary" type="button">衔接岗位发布</button>
+          </>
+        }
+      />
+      <div className="stat-grid">
+        <Stat title="组织节点" value={summary.unitCount} note={`${summary.topLevelCount}个顶层组织`} color="blue" />
+        <Stat title="部门数量" value={summary.departmentCount} note={`${summary.roleCount}个岗位/小组`} color="green" />
+        <Stat title="编制总数" value={summary.plannedHeadcount} note={`在岗 ${summary.activeHeadcount} 人`} color="blue" />
+        <Stat title="招聘缺口" value={summary.gapHeadcount} note={`${summary.highPriorityGaps}个高优先缺口`} color="yellow" />
+      </div>
+
+      <Card title="组织架构图格式与汇报关系" action={<span className="badge">{selectedChartFormat.levelMode}</span>}>
+        <div className="organization-chart-toolbar">
+          <div className="organization-format-grid">
+            {organizationChartDefaultFormats.map((format) => (
+              <button
+                className={format.id === selectedChartFormatId ? 'organization-format-card active' : 'organization-format-card'}
+                key={format.id}
+                onClick={() => setSelectedChartFormatId(format.id)}
+                type="button"
+              >
+                <strong>{format.label}</strong>
+                <span>{format.levelMode}</span>
+                <p>{format.description}</p>
+              </button>
+            ))}
+          </div>
+          <div className="organization-chart-summary">
+            <div><span>最大层级</span><strong>{chartSummary.maxDepth || 0}</strong></div>
+            <div><span>N级节点</span><strong>{chartSummary.nLevelNodeCount}</strong></div>
+            <div><span>直接汇报</span><strong>{chartSummary.directReportCount}</strong></div>
+            <div><span>交叉汇报</span><strong>{chartSummary.crossReportCount}</strong></div>
+          </div>
+        </div>
+        <div className="organization-level-mode-strip">
+          {[1, 2, 3, 4].map((level) => (
+            <span className={chartSummary.maxDepth >= level ? 'active' : ''} key={level}>{level}级</span>
+          ))}
+          <span className={chartSummary.maxDepth > 4 ? 'active n-level' : 'n-level'}>N级</span>
+        </div>
+        <div className="organization-chart-workbench">
+          <div className="organization-node-editor">
+            <div
+              className="organization-root-drop"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault()
+                if (draggedOrganizationUnit.current) moveOrganizationNode(draggedOrganizationUnit.current, '')
+                draggedOrganizationUnit.current = null
+              }}
+            >
+              拖到这里设为顶层组织
+            </div>
+            <div className="organization-node-grid">
+              {rows.map((row) => {
+                const depth = nodeDepths.get(row.unitName) ?? 1
+                return (
+                  <div
+                    className={selectedParentName === row.unitName ? 'organization-node-card active' : 'organization-node-card'}
+                    draggable
+                    key={row.id}
+                    onClick={() => setSelectedParentName(row.unitName)}
+                    onDragEnd={() => {
+                      draggedOrganizationUnit.current = null
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDragStart={(event) => {
+                      draggedOrganizationUnit.current = row.unitName
+                      event.dataTransfer.effectAllowed = 'move'
+                      event.dataTransfer.setData('text/plain', row.unitName)
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault()
+                      const draggedUnitName = draggedOrganizationUnit.current || event.dataTransfer.getData('text/plain')
+                      if (draggedUnitName) moveOrganizationNode(draggedUnitName, row.unitName)
+                      draggedOrganizationUnit.current = null
+                    }}
+                  >
+                    <span>{organizationDepthLabel(depth)} / {row.level}</span>
+                    <strong>{row.unitName}</strong>
+                    <p>直接上级：{row.parentName || '顶层'} · {row.owner}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+          <div className="organization-reporting-editor">
+            <div className="organization-add-row">
+              <select onChange={(event) => setSelectedParentName(event.target.value)} value={selectedParentName}>
+                <option value="">顶层组织</option>
+                {organizationNames.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+              <button className="button primary" onClick={addOrganizationChildNode} type="button">新增下级</button>
+            </div>
+            <div className="organization-cross-row">
+              <select onChange={(event) => setCrossReportFrom(event.target.value)} value={crossReportFrom}>
+                <option value="">选择汇报方</option>
+                {organizationNames.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+              <select onChange={(event) => setCrossReportTo(event.target.value)} value={crossReportTo}>
+                <option value="">选择协同/汇报对象</option>
+                {organizationNames.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+              <button className="button" onClick={addCrossReportLine} type="button">添加交叉汇报</button>
+              <button className="button" onClick={addSuggestedCrossReports} type="button">智能建议</button>
+            </div>
+            <div className="organization-reporting-list">
+              {reportingLines.slice(0, 10).map((line) => (
+                <div className={`organization-reporting-line ${line.type}`} key={line.id}>
+                  <span>{line.type === 'direct' ? '直接' : '交叉'}</span>
+                  <strong>{line.fromUnitName} → {line.toUnitName}</strong>
+                  <small>{line.note}</small>
+                  {line.type === 'cross' && (
+                    <button
+                      aria-label="删除交叉汇报"
+                      onClick={() => setCrossReports((lines) => lines.filter((item) => item.id !== line.id))}
+                      type="button"
+                    >
+                      删除
+                    </button>
+                  )}
+                </div>
+              ))}
+              {reportingLines.length > 10 && <p className="muted">还有 {reportingLines.length - 10} 条汇报线，已在组织表中保留。</p>}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="公司类型组织模板" action={<span className="badge">{selectedOrganizationTemplate.plannedHeadcountRange}</span>}>
+        <div className="organization-template-summary">
+          <div>
+            <span>当前模板</span>
+            <strong>{selectedOrganizationTemplate.label}</strong>
+            <p>{selectedOrganizationTemplate.description}</p>
+          </div>
+          <div className="mini-chip-grid">
+            {selectedOrganizationTemplate.features.map((feature) => (
+              <span className="mini-chip on" key={feature}>{feature}</span>
+            ))}
+          </div>
+        </div>
+        <div className="organization-template-groups">
+          {organizationTemplateCategoryIds.map((categoryId) => (
+            <div className="organization-template-group" key={categoryId}>
+              <div className="organization-template-group-title">
+                <strong>{organizationCompanyTemplateCategories[categoryId]}</strong>
+                <span>{organizationCompanyTemplates.filter((templateItem) => templateItem.category === categoryId).length}类</span>
+              </div>
+              <div className="organization-template-grid">
+                {organizationCompanyTemplates
+                  .filter((templateItem) => templateItem.category === categoryId)
+                  .map((templateItem) => (
+                    <button
+                      className={templateItem.id === selectedTemplateId ? 'organization-template-card active' : 'organization-template-card'}
+                      key={templateItem.id}
+                      onClick={() => applyOrganizationTemplate(templateItem.id)}
+                      type="button"
+                    >
+                      <span>{templateItem.plannedHeadcountRange}</span>
+                      <strong>{templateItem.label}</strong>
+                      <p>{templateItem.description}</p>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="组织架构导入空间">
+        <div className="organization-import-shell">
+          <label className="organization-import-editor">
+            <span>粘贴绩效系统/Excel组织表，或在当前模板基础上直接修改</span>
+            <textarea
+              onChange={(event) => setImportText(event.target.value)}
+              value={importText}
+            />
+          </label>
+          <div className="organization-import-side">
+            <label className="organization-file-drop">
+              <input
+                accept=".csv,.tsv,.txt"
+                onChange={(event) => handleOrganizationFile(event.target.files?.[0])}
+                type="file"
+              />
+              <strong>导入文件</strong>
+              <span>支持 CSV / TSV / TXT，Excel可先复制粘贴或导出CSV。</span>
+            </label>
+            <div className="organization-level-strip">
+              {organizationImportLevels.map((level) => (
+                <div key={level.label}>
+                  <span>L{level.depth}</span>
+                  <strong>{level.label}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid two">
+        <Card title="导入字段映射">
+          <div className="organization-field-grid">
+            {organizationImportFields.map((field) => (
+              <div className="organization-field-card" key={field.key}>
+                <div>
+                  <strong>{field.label}</strong>
+                  <span>{field.required ? '必填' : '可选'}</span>
+                </div>
+                <p>{field.examples.join(' / ')}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card title="衔接岗位发布">
+          <div className="organization-handoff-panel">
+            <div>
+              <span>已生成部门编制</span>
+              <strong>{departmentBriefs.length}个部门</strong>
+              <p>可直接转入岗位发布，生成岗位JD、编制人数、绩效目标和招聘优先级。</p>
+            </div>
+            <div>
+              <span>AI发布阶梯</span>
+              <strong>{generatedPlan.postingLadder.reduce((sum, item) => sum + item.targetHeadcount, 0)}人</strong>
+              <p>{generatedPlan.postingLadder.map((item) => `${item.stage}${item.targetHeadcount}人`).join('，')}</p>
+            </div>
+          </div>
+          <div className="boss-handoff-flow">
+            {['组织导入', '部门编制', '岗位缺口', 'JD生成', '打招呼队列'].map((step) => (
+              <span className="mini-chip on" key={step}>{step}</span>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid two">
+        <Card title="组织层级预览">
+          <div className="organization-tree">
+            {tree.map((node) => (
+              <OrganizationImportTreeItem key={node.id} node={node} />
+            ))}
+          </div>
+        </Card>
+        <Card title="编制缺口与招聘优先级">
+          <div className="organization-gap-list">
+            {gapRows.map((row) => (
+              <div className="organization-gap-row" key={row.id}>
+                <div>
+                  <strong>{row.unitName}</strong>
+                  <p>{row.roleTitle} / {row.performanceGoal}</p>
+                </div>
+                <span className={row.priority === '高' ? 'warn' : ''}>
+                  缺 {row.plannedHeadcount - row.activeHeadcount} 人
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </section>
+  )
+}
+
+function RecruitingAccountHub({ visibleLanguageInterfaces }: { visibleLanguageInterfaces: typeof languageInterfaces }) {
   const appStorage = browserLocalStorage()
   const [bossImportedCandidates, setBossImportedCandidates] = useState<BossRecruitingCandidateInput[]>(() =>
     readPersistedValue(appStorage, localPersistenceKeys.bossRecruitingImportedCandidates, []),
@@ -6050,6 +7392,9 @@ function RecruitingAccountHub() {
   const [bossManualImportDraft, setBossManualImportDraft] = useState<BossManualImportDraft>(defaultBossManualImportDraft)
   const [bossWorkflowState, setBossWorkflowState] = useState<BossRecruitingWorkflowState>(() =>
     readPersistedValue(appStorage, localPersistenceKeys.bossRecruitingWorkflowState, {}),
+  )
+  const [bossCadenceRules, setBossCadenceRules] = useState<BossServiceCadenceRule[]>(() =>
+    readPersistedValue(appStorage, localPersistenceKeys.bossServiceCadenceRules, defaultBossServiceCadenceRules),
   )
   const updateBossWorkflowState = (
     candidateId: string,
@@ -6098,6 +7443,47 @@ function RecruitingAccountHub() {
   )
   const bossSummary = useMemo(() => summarizeBossPipeline(bossPipeline), [bossPipeline])
   const bossActions = useMemo(() => nextBossPipelineActions(bossPipeline).slice(0, 4), [bossPipeline])
+  const bossMailboxResumeRatings = useMemo(() => defaultBossMailboxResumeSamples.map(rateBossMailboxResume), [])
+  const bossServiceDashboard = useMemo(
+    () =>
+      buildBossAutomationServiceDashboard({
+        cadenceRules: bossCadenceRules,
+        resumeRatings: bossMailboxResumeRatings,
+      }),
+    [bossCadenceRules, bossMailboxResumeRatings],
+  )
+  const mailServerDashboard = useMemo(
+    () =>
+      buildMailServerDashboard({
+        accounts: defaultMailServerAccounts,
+        mails: defaultResumeMailBatch,
+      }),
+    [],
+  )
+  const mailResumeRatings = useMemo(
+    () =>
+      defaultResumeMailBatch.map((mail) => ({
+        draft: buildMailInvitationDraft({
+          account: defaultMailServerAccounts[0],
+          mail,
+          ratingInput: parseResumeMailToRatingInput(mail),
+        }),
+        mail,
+        queueItem: createMailSendQueueItem({
+          account: defaultMailServerAccounts[0],
+          mail,
+          ratingInput: parseResumeMailToRatingInput(mail),
+        }),
+        rating: rateBossMailboxResume(parseResumeMailToRatingInput(mail)),
+      })),
+    [],
+  )
+  const recruitingMainFlowAcceleration = useMemo(() => buildRecruitingMainFlowAcceleration({
+    mailDashboard: mailServerDashboard,
+    pipeline: bossPipeline,
+    resumeRatings: mailResumeRatings.map((item) => item.rating),
+  }), [bossPipeline, mailResumeRatings, mailServerDashboard])
+  const bossRpaAssistPlan = useMemo(() => buildBossRpaAssistPlan(bossRpaObservationSamples), [])
   const filteredBossCandidates = useMemo(
     () => filterBossPipelineCandidates(bossPipeline.candidates, bossWorkflowState, bossFilter),
     [bossFilter, bossPipeline.candidates, bossWorkflowState],
@@ -6178,6 +7564,11 @@ function RecruitingAccountHub() {
       return next
     })
   }
+  const updateBossCadenceRule = (ruleId: string, patch: Partial<BossServiceCadenceRule>) => {
+    setBossCadenceRules((current) =>
+      current.map((rule) => (rule.id === ruleId ? { ...rule, ...patch } : rule)),
+    )
+  }
   const copyBossDraft = async () => {
     if (!selectedBossDraftText) return
     try {
@@ -6196,6 +7587,10 @@ function RecruitingAccountHub() {
     writePersistedValue(appStorage, localPersistenceKeys.bossRecruitingImportedCandidates, bossImportedCandidates)
   }, [appStorage, bossImportedCandidates])
 
+  useEffect(() => {
+    writePersistedValue(appStorage, localPersistenceKeys.bossServiceCadenceRules, bossCadenceRules)
+  }, [appStorage, bossCadenceRules])
+
   return (
     <section>
       <PageTitle
@@ -6208,6 +7603,7 @@ function RecruitingAccountHub() {
           </>
         }
       />
+      <RecruitingMainFlowAccelerator model={recruitingMainFlowAcceleration} />
       <div className="grid two">
         <Card title="统一登录引导">
           <div className="login-method-grid">
@@ -6239,7 +7635,7 @@ function RecruitingAccountHub() {
       <div className="grid two">
         <Card title="语言与智库接口预留">
           <div className="adapter-grid">
-            {languageInterfaces.map((item) => (
+            {visibleLanguageInterfaces.map((item) => (
               <div className="adapter-card" key={item.id}>
                 <div className="adapter-card-head">
                   <strong>{item.name}</strong>
@@ -6286,6 +7682,278 @@ function RecruitingAccountHub() {
               <span className={account.status === '已连接' ? 'chip good' : 'chip warn'}>{account.status}</span>
             </div>
           ))}
+        </div>
+      </Card>
+      <Card title="BOSS单机托管服务启动台" action={<span className="badge level-A">可合法上线</span>}>
+        <div className="boss-service-summary-grid">
+          <div>
+            <span>服务</span>
+            <strong>{bossServiceDashboard.serviceCount}</strong>
+            <small>打招呼/刷新/提醒</small>
+          </div>
+          <div>
+            <span>待邀约</span>
+            <strong>{bossServiceDashboard.inviteReadyCount}</strong>
+            <small>授权通道草稿</small>
+          </div>
+          <div>
+            <span>人工复核</span>
+            <strong>{bossServiceDashboard.manualReviewCount}</strong>
+            <small>预警后排队</small>
+          </div>
+          <div>
+            <span>自动下一位</span>
+            <strong>{bossServiceDashboard.autoAdvanceCount}</strong>
+            <small>无预警继续推进</small>
+          </div>
+        </div>
+        <div className="boss-cadence-grid">
+          {bossCadenceRules.map((rule) => {
+            const validation = validateBossCadenceRule(rule)
+            return (
+              <div className={validation.ok ? 'boss-cadence-card' : 'boss-cadence-card warn'} key={rule.id}>
+                <div className="boss-cadence-card-head">
+                  <div>
+                    <strong>{rule.title}</strong>
+                    <p>{bossExecutionModeLabels[rule.executionMode]}</p>
+                  </div>
+                  <label className="boss-mini-toggle">
+                    <input
+                      checked={rule.defaultEnabled}
+                      onChange={(event) => updateBossCadenceRule(rule.id, { defaultEnabled: event.target.checked })}
+                      type="checkbox"
+                    />
+                    <span>{rule.defaultEnabled ? '启用' : '暂停'}</span>
+                  </label>
+                </div>
+                <div className="boss-cadence-form">
+                  <label>
+                    <span>每日上限</span>
+                    <input
+                      min="0"
+                      onChange={(event) => updateBossCadenceRule(rule.id, { dailyLimit: Math.max(0, Number(event.target.value)) })}
+                      type="number"
+                      value={rule.dailyLimit}
+                    />
+                  </label>
+                  <label>
+                    <span>最小间隔/分钟</span>
+                    <input
+                      min="0"
+                      onChange={(event) => updateBossCadenceRule(rule.id, { minIntervalMinutes: Math.max(0, Number(event.target.value)) })}
+                      type="number"
+                      value={rule.minIntervalMinutes}
+                    />
+                  </label>
+                  <label>
+                    <span>默认周期</span>
+                    <input
+                      onChange={(event) => updateBossCadenceRule(rule.id, { activeWindow: event.target.value })}
+                      value={rule.activeWindow}
+                    />
+                  </label>
+                  <label>
+                    <span>执行方式</span>
+                    <select
+                      onChange={(event) =>
+                        updateBossCadenceRule(rule.id, {
+                          executionMode: event.target.value as BossServiceCadenceRule['executionMode'],
+                        })
+                      }
+                      value={rule.executionMode}
+                    >
+                      {Object.entries(bossExecutionModeLabels).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="boss-mini-toggle inline">
+                    <input
+                      checked={rule.requiresHumanConfirmation}
+                      onChange={(event) => updateBossCadenceRule(rule.id, { requiresHumanConfirmation: event.target.checked })}
+                      type="checkbox"
+                    />
+                    <span>需人工确认</span>
+                  </label>
+                </div>
+                <div className="mini-chip-grid">
+                  {rule.safetyStops.map((stop) => (
+                    <span className="mini-chip danger" key={stop}>{stop}</span>
+                  ))}
+                </div>
+                {validation.warnings.length ? (
+                  <div className="boss-cadence-warning">
+                    {validation.warnings.map((warning) => <p key={warning}>{warning}</p>)}
+                  </div>
+                ) : (
+                  <p className="boss-cadence-ok">当前规则在单机版可进入授权接口/人工确认队列。</p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <div className="boss-service-footer">
+          <button
+            className="table-action"
+            onClick={() => setBossCadenceRules(defaultBossServiceCadenceRules.map((rule) => ({ ...rule })))}
+            type="button"
+          >
+            恢复默认频率
+          </button>
+          <span>{bossServiceDashboard.complianceBoundary}</span>
+        </div>
+      </Card>
+      <div className="grid two">
+        <Card title="邮件服务器收评发" action={<span className="badge level-A">收件/评分/邀约</span>}>
+          <div className="mail-server-summary-grid">
+            <div>
+              <span>邮箱账号</span>
+              <strong>{mailServerDashboard.accountCount}</strong>
+              <small>{mailServerDashboard.connectedCount}个可收件</small>
+            </div>
+            <div>
+              <span>简历邮件</span>
+              <strong>{mailServerDashboard.receivedResumeCount}</strong>
+              <small>本机批次</small>
+            </div>
+            <div>
+              <span>可邀约</span>
+              <strong>{mailServerDashboard.readyToInviteCount}</strong>
+              <small>待HR确认</small>
+            </div>
+            <div>
+              <span>复核</span>
+              <strong>{mailServerDashboard.manualReviewCount}</strong>
+              <small>敏感/授权/稳定性</small>
+            </div>
+          </div>
+          <div className="mail-account-list">
+            {defaultMailServerAccounts.map((account) => {
+              const validation = validateMailServerAccount(account)
+              return (
+                <div className="mail-account-row" key={account.id}>
+                  <div>
+                    <strong>{account.accountEmail}</strong>
+                    <p>{account.companyName} / {account.ownerName} / {account.portSummary}</p>
+                    <small>{account.syncEnabled ? '收件已启用' : '收件暂停'} / {account.sendEnabled ? '发件已启用' : '只收不发'}</small>
+                  </div>
+                  <span className={validation.ok ? 'chip good' : 'chip warn'}>
+                    {validation.ok ? '配置完整' : validation.warnings.join('、')}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="notice">{mailServerDashboard.securityBoundary}</div>
+        </Card>
+        <Card title="邮件简历评分与发信队列">
+          <div className="mail-rating-list">
+            {mailResumeRatings.map(({ draft, mail, queueItem, rating }) => (
+              <div className="mail-rating-row" key={mail.id}>
+                <div>
+                  <strong>{mail.candidateName} / {mail.targetRole}</strong>
+                  <p>{mail.from} / {mail.subject}</p>
+                  <small>{mail.attachmentNames.join('、')} / {queueItem.auditNote}</small>
+                </div>
+                <div>
+                  <span className="badge">{rating.gradeCode}</span>
+                  <strong>{rating.totalScore}分</strong>
+                  <small>{bossAutoFlowLabels[rating.autoFlow]}</small>
+                </div>
+                <div>
+                  <span className={queueItem.status === '人工复核' ? 'chip warn' : 'chip good'}>{queueItem.status}</span>
+                  <p>{draft.subject}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+      <Card title="RPA辅助执行器" action={<span className="badge">识别/确认/报警</span>}>
+        <div className="rpa-plan-grid">
+          {bossRpaAssistPlan.actions.map((action) => (
+            <div className={`rpa-action-card action-${action.type}`} key={action.id}>
+              <span>
+                {action.type === 'pauseAndAlert'
+                  ? '暂停报警'
+                  : action.type === 'readScreen'
+                    ? '识别'
+                    : action.type === 'queueHumanConfirmation'
+                      ? '待确认'
+                      : '留证'}
+              </span>
+              <strong>{action.target ?? action.id}</strong>
+              <p>{action.note}</p>
+              {action.text && <small>{action.text}</small>}
+            </div>
+          ))}
+        </div>
+        <div className="rpa-boundary-grid">
+          <div>
+            <strong>可做</strong>
+            <p>{bossRpaAssistPlan.guardrails.join('；')}</p>
+          </div>
+          <div>
+            <strong>不做</strong>
+            <p>{bossRpaAssistPlan.disallowedAutomation.join('；')}</p>
+          </div>
+          <div>
+            <strong>报警对象</strong>
+            <p>{bossRpaAssistPlan.alertTargets.join('、')}</p>
+          </div>
+        </div>
+      </Card>
+      <Card title="邮箱简历评级与人工复核" action={<span className="badge">A/B/C + 1-9</span>}>
+        <div className="boss-rating-standard-grid">
+          <div>
+            <strong>A档</strong>
+            <p>80分以上，A8/A9优先邀约；无预警时可进入授权邮箱、短信、电话和平台账号编号内消息队列。</p>
+          </div>
+          <div>
+            <strong>B档</strong>
+            <p>60-79分，继续沟通、补简历、补业绩材料，再决定是否邀约。</p>
+          </div>
+          <div>
+            <strong>C档</strong>
+            <p>60分以下，默认入库沉淀或低优先级跟进，不自动淘汰。</p>
+          </div>
+          <div>
+            <strong>人工复核</strong>
+            <p>婚育、疾病、籍贯、残疾、军人、征信、身份证、裁判文书等只做合规提示，不进入自动评分。</p>
+          </div>
+        </div>
+        <div className="boss-rating-table">
+          {bossMailboxResumeRatings.map((rating) => (
+            <div className={`boss-rating-row flow-${rating.autoFlow}`} key={rating.candidateName}>
+              <div className="boss-rating-main">
+                <strong>{rating.candidateName}</strong>
+                <p>{rating.targetRole} / {rating.talentLayer} / {bossAutoFlowLabels[rating.autoFlow]}</p>
+                <div className="mini-chip-grid">
+                  {rating.reasons.map((reason) => (
+                    <span className="mini-chip on" key={reason}>{reason}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="boss-rating-score">
+                <span>{rating.gradeCode}</span>
+                <strong>{rating.totalScore}</strong>
+                <small>1低9高</small>
+              </div>
+              <div className="boss-rating-review">
+                {rating.manualReviewFlags.length ? (
+                  rating.manualReviewFlags.map((flag) => (
+                    <span className="mini-chip danger" key={flag.id}>{flag.label}</span>
+                  ))
+                ) : (
+                  <span className="mini-chip on">无预警，可自动下一位</span>
+                )}
+                <small>{rating.invitationChannels.join(' / ')}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="notice">
+          自动流程只做分级、排序、邀约草稿和授权通道排队；涉及敏感信息、授权核验或工作稳定性争议时，自动跳到人工审核板块。
         </div>
       </Card>
       <Card title="BOSS招聘主链路试运行看板" action={<span className="badge level-A">单机链路可演示</span>}>
@@ -6787,6 +8455,128 @@ function LaborPartTime() {
   )
 }
 
+function MailServerCenter() {
+  const dashboard = useMemo(
+    () =>
+      buildMailServerDashboard({
+        accounts: defaultMailServerAccounts,
+        mails: defaultResumeMailBatch,
+      }),
+    [],
+  )
+  const mailRatings = useMemo(
+    () =>
+      defaultResumeMailBatch.map((mail) => {
+        const ratingInput = parseResumeMailToRatingInput(mail)
+        const rating = rateBossMailboxResume(ratingInput)
+        return {
+          draft: buildMailInvitationDraft({
+            account: defaultMailServerAccounts[0],
+            mail,
+            ratingInput,
+          }),
+          mail,
+          queueItem: createMailSendQueueItem({
+            account: defaultMailServerAccounts[0],
+            mail,
+            ratingInput,
+          }),
+          rating,
+        }
+      }),
+    [],
+  )
+
+  return (
+    <section>
+      <PageTitle
+        title="邮件服务器"
+        subtitle="接收招聘邮箱简历，自动结构化评估，生成邮件邀约草稿；正式发信进入人工确认队列。"
+        action={
+          <>
+            <button className="button">导入邮件样本</button>
+            <button className="button primary">新增邮箱账号</button>
+          </>
+        }
+      />
+      <div className="mail-server-summary-grid">
+        <div>
+          <span>邮箱账号</span>
+          <strong>{dashboard.accountCount}</strong>
+          <small>{dashboard.connectedCount}个可收件</small>
+        </div>
+        <div>
+          <span>简历邮件</span>
+          <strong>{dashboard.receivedResumeCount}</strong>
+          <small>已进入评估</small>
+        </div>
+        <div>
+          <span>可邀约</span>
+          <strong>{dashboard.readyToInviteCount}</strong>
+          <small>待HR确认</small>
+        </div>
+        <div>
+          <span>人工复核</span>
+          <strong>{dashboard.manualReviewCount}</strong>
+          <small>敏感/授权/稳定性</small>
+        </div>
+      </div>
+      <div className="grid two">
+        <Card title="收发邮箱账号">
+          <div className="mail-account-list">
+            {defaultMailServerAccounts.map((account) => {
+              const validation = validateMailServerAccount(account)
+              return (
+                <div className="mail-account-row" key={account.id}>
+                  <div>
+                    <strong>{account.accountEmail}</strong>
+                    <p>{account.companyName} / {account.ownerName} / {account.portSummary}</p>
+                    <small>{account.syncEnabled ? '收件已启用' : '收件暂停'} / {account.sendEnabled ? '发件已启用' : '只收不发'}</small>
+                  </div>
+                  <span className={validation.ok ? 'chip good' : 'chip warn'}>
+                    {validation.ok ? '配置完整' : validation.warnings.join('、')}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="notice">{dashboard.securityBoundary}</div>
+        </Card>
+        <Card title="邮件简历评估规则">
+          <ol className="sop">
+            <li>收件后读取邮件标题、正文和附件名，提取姓名、岗位、平台档案编号和简历线索。</li>
+            <li>按学历、专业相关度、工作相关度、同业年限、业绩证据、薪资和通勤匹配度评分。</li>
+            <li>婚育、籍贯、疾病、残疾等敏感信息不做自动淘汰，只进入合规提示或人工复核。</li>
+            <li>高匹配候选人生成正式邮件邀约草稿，HR确认后再发送。</li>
+          </ol>
+        </Card>
+      </div>
+      <Card title="邮件简历评分与邀约队列">
+        <div className="mail-rating-list">
+          {mailRatings.map(({ draft, mail, queueItem, rating }) => (
+            <div className="mail-rating-row" key={mail.id}>
+              <div>
+                <strong>{mail.candidateName} / {mail.targetRole}</strong>
+                <p>{mail.from} / {mail.subject}</p>
+                <small>{mail.attachmentNames.join('、')} / {queueItem.auditNote}</small>
+              </div>
+              <div>
+                <span className="badge">{rating.gradeCode}</span>
+                <strong>{rating.totalScore}分</strong>
+                <small>{bossAutoFlowLabels[rating.autoFlow]}</small>
+              </div>
+              <div>
+                <span className={queueItem.status === '人工复核' ? 'chip warn' : 'chip good'}>{queueItem.status}</span>
+                <p>{draft.subject}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </section>
+  )
+}
+
 function JobSeekerModule() {
   const [researchLocked, setResearchLocked] = useState(defaultResearchLockState.locked)
   const keywordStats = keywordFrequency(marketResearchPostings)
@@ -6795,6 +8585,14 @@ function JobSeekerModule() {
   const completionSuggestions = generateJobCompletionSuggestions(marketResearchPostings)
   const missingRoleGaps = inferMissingRolesByCompanySize('成长型公司', ['大客户销售', '自媒体内容运营'], marketResearchPostings)
   const complianceBoundary = researchComplianceBoundary()
+  const researchModuleFlow = [
+    { title: '动态锁定', detail: '公司授权后打开调研，默认防误用。' },
+    { title: '简历画像', detail: '多份真实画像横向对比岗位市场。' },
+    { title: '授权账号', detail: '只接入授权账号和公开岗位样本。' },
+    { title: '同行匹配', detail: '按薪资、职责、关键词匹配竞争岗位。' },
+    { title: '岗位补齐', detail: '反向优化JD、编制和薪酬区间。' },
+    { title: '合规边界', detail: '不爬取、不代投、不保存私人密码。' },
+  ]
 
   return (
     <section>
@@ -6832,6 +8630,19 @@ function JobSeekerModule() {
           用于公司授权的市场动态观察、同行岗位研究、薪资标准采集和JD优化；只接入开放接口、公开岗位人工导入、授权账号可见信息和手工上传样本，不绕过平台反爬、不高频抓取、不保存个人账号密码、不自动替个人投递简历。
         </div>
       </Card>
+
+      <Card title="反向求职模块横排">
+        <div className="research-module-flow">
+          {researchModuleFlow.map((moduleItem, index) => (
+            <div className="research-module-step" draggable key={moduleItem.title}>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <strong>{moduleItem.title}</strong>
+              <p>{moduleItem.detail}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       <div className="grid two">
         <Card title="真实简历画像池">
           <p className="muted">每份简历可作为一个调研画像，分别去匹配不同同行、竞争对手、招聘单位的在招岗位和薪资要求。</p>
@@ -8384,6 +10195,14 @@ function MobileWorkTerminal() {
     homeworkTasks: defaultThreeStageHomeworkTasks,
     mobileTasks: defaultMobileReminderTasks,
   })
+  const mobileCombinationModules = [
+    { title: '自由组合工作端', detail: 'HR、面试官、候选人可按场景组合手机、小程序、手表、短信和邮件。', tags: ['可拖拽', '可启停'] },
+    { title: 'AI铃声提醒', detail: '紧急面试、迟到、改期和待确认任务使用不同AI铃声策略。', tags: ['铃声', '超时'] },
+    { title: '震动提醒', detail: '手表和手机震动用于会议中、路上和离开电脑的低打扰提醒。', tags: ['手机', '手表'] },
+    { title: 'Agent接入', detail: '预留Open Cloud Agent、Hermes Agent和自定义Agent通知接口。', tags: ['Hermes', '自定义'] },
+    { title: '人工确认队列', detail: '涉及改时间、改地点、报警升级时进入人工确认和留痕。', tags: ['确认', '留痕'] },
+    { title: '扫码提交排号', detail: '候选人扫码填写测试表或问卷，提交后自动排号并回写档案。', tags: ['扫码', '排号'] },
+  ]
 
   return (
     <section>
@@ -8400,6 +10219,23 @@ function MobileWorkTerminal() {
         <Stat title="变更确认" value={summary.changeConfirmations} note="时间/地点/面试官/条件" color="orange" />
         <Stat title="移动报警" value={summary.critical} note="标红弹窗 + 手表震动" color="red" />
       </div>
+
+      <Card title="移动工作端自由组合">
+        <div className="mobile-combination-grid">
+          {mobileCombinationModules.map((moduleItem, index) => (
+            <div className="mobile-combination-card" draggable key={moduleItem.title}>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <strong>{moduleItem.title}</strong>
+              <p>{moduleItem.detail}</p>
+              <div className="mini-chip-grid">
+                {moduleItem.tags.map((tag) => (
+                  <span className="mini-chip on" key={`${moduleItem.title}-${tag}`}>{tag}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <div className="grid two">
         <Card title="手机个人工作端">
@@ -8519,7 +10355,7 @@ function MobileWorkTerminal() {
         </div>
       </Card>
 
-      <Card title="候选人面试指引">
+      <Card title="候选人面试指引 / 8项到场流程">
         <div className="candidate-guide-head">
           <div>
             <span className="mini-chip on">App / 小程序关注后展示</span>
@@ -8614,6 +10450,26 @@ function MobileWorkTerminal() {
           </ol>
         </Card>
 
+        <Card title="报到领取资料">
+          <ol className="sop">
+            <li>候选人到场后出示小程序面试码，前台或HR完成报到核验。</li>
+            <li>系统同步候选人姓名、岗位、预约时间和面试轮次，避免同名候选人混淆。</li>
+            <li>领取访客牌、岗位说明、测试说明、纸质资料或电子资料链接。</li>
+            <li>报到完成后自动通知HR、面试官和候选人本人，进入候场状态。</li>
+          </ol>
+        </Card>
+      </div>
+
+      <div className="grid two">
+        <Card title="测试问卷扫码排号">
+          <ol className="sop">
+            <li>候选人用手机扫码进入测试表、测试问卷或岗位专业题。</li>
+            <li>系统绑定姓名、岗位、BOSS/平台编号和邮箱，提交后回写候选人档案。</li>
+            <li>提交完成后进入排号队列，手机端显示当前等待人数和下一步安排。</li>
+            <li>未提交或异常提交自动提醒HR，必要时转人工处理。</li>
+          </ol>
+        </Card>
+
         <Card title="移动端SOP">
           <ol className="sop">
             {mobileWorkSopSteps.map((step) => (
@@ -8637,6 +10493,19 @@ function AutoDispatchCenter() {
   )
   const primaryAlarm = board.alarmCases[0]
   const thresholdCases = board.items.filter((item) => item.decision === '入库储备')
+  const dispatchDutyRows = [
+    { project: '黑卫士科技 / AI系统岗', hr: '陈HR', inviter: '陈HR', first: '王主管', second: '李总', third: 'Alex Ho', status: '已导入' },
+    { project: '市场中心 / 业务岗', hr: '赵HR', inviter: '陈HR', first: '销售主管', second: '市场总监', third: '总经理', status: '已导入' },
+    { project: '智能硬件 / 技术岗', hr: '王HR', inviter: '王HR', first: '技术负责人', second: '产品负责人', third: 'Alex Ho', status: '待复核' },
+  ]
+  const autoDispatchSopSteps = [
+    '系统按候选人分数、岗位阈值、岗位类型、面试轮次和面试官池生成初步排班。',
+    '先匹配HR值班人、邀约人、一轮面试官、二轮面试官和三轮面试官。',
+    '时间、地点、会议平台或面试条件变化时，候选人和面试官双方确认。',
+    '任一方没有电子确认，系统进入双向电话确认：先候选人，再面试官。',
+    '临近时间仍未通知到或未回复时，系统标红、弹窗、报警，并启用后备面试官。',
+    '应急通知覆盖微信、企微、电话、短信和邮件；取消、推迟、改条件都留痕。',
+  ]
 
   return (
     <section>
@@ -8681,6 +10550,31 @@ function AutoDispatchCenter() {
           </div>
         </Card>
       )}
+
+      <Card title="自动分工值班横表">
+        <div className="dispatch-duty-board">
+          <div className="dispatch-duty-row dispatch-duty-head">
+            <span>项目/公司</span>
+            <span>人力资源值班</span>
+            <span>邀约人</span>
+            <span>一轮面试官</span>
+            <span>二轮面试官</span>
+            <span>三轮面试官</span>
+            <span>状态</span>
+          </div>
+          {dispatchDutyRows.map((row) => (
+            <div className="dispatch-duty-row" key={row.project}>
+              <strong>{row.project}</strong>
+              <span>{row.hr}</span>
+              <span>{row.inviter}</span>
+              <span>{row.first}</span>
+              <span>{row.second}</span>
+              <span>{row.third}</span>
+              <span className={row.status === '已导入' ? 'badge dispatch-green' : 'badge dispatch-yellow'}>{row.status}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <div className="grid two">
         <Card title="阈值与入库">
@@ -8796,13 +10690,14 @@ function AutoDispatchCenter() {
         </Card>
 
         <Card title="自动分工SOP">
-          <ol className="sop">
-            <li>系统按候选人分数、岗位阈值、岗位类型、面试轮次和面试官池生成初步排班。</li>
-            <li>时间、地点、会议平台或面试条件发生变化时，必须候选人和面试官双方确认。</li>
-            <li>任一方没有电子确认，系统进入双向电话确认：先候选人，再面试官，并记录通话结果。</li>
-            <li>到了临近时间仍未通知到，或通知到但没有回复，系统标红、弹窗、报警，并启用后备面试官。</li>
-            <li>应急通知覆盖微信、企微、电话、短信和邮件；取消、推迟、改时间、改地点、改条件都必须留痕。</li>
-          </ol>
+          <div className="dispatch-sop-flow">
+            {autoDispatchSopSteps.map((step, index) => (
+              <div className="dispatch-sop-step" draggable key={step}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <p>{step}</p>
+              </div>
+            ))}
+          </div>
         </Card>
       </div>
     </section>
@@ -9053,6 +10948,76 @@ const invitationProcessingAccounts: InvitationChannelAccount[] = [
   },
 ]
 
+function InterviewInvitationCenter({
+  addInvitationQueueItem,
+  queueItems,
+  selected,
+  updateSelected,
+  updateInvitationQueueItem,
+  updateInvitationRecordStatus,
+}: {
+  addInvitationQueueItem: (record: InvitationQueueRecord) => void
+  queueItems: InvitationQueueRecord[]
+  selected: Candidate
+  updateSelected: (patch: Partial<Candidate>) => void
+  updateInvitationQueueItem: (id: string, patch: Partial<InvitationQueueRecord>) => void
+  updateInvitationRecordStatus: (id: string, status: InvitationQueueStatus) => void
+}) {
+  const [activeTab, setActiveTab] = useState<'queue' | 'interview' | 'homework' | 'scoring'>('queue')
+  const tabs = [
+    { id: 'queue', label: '邀约队列', count: queueItems.length },
+    { id: 'interview', label: '线上初试/面试复试', count: 3 },
+    { id: 'homework', label: '三轮作业测试题', count: defaultThreeStageHomeworkTasks.length },
+    { id: 'scoring', label: '三轮评分', count: 9 },
+  ] as const
+
+  return (
+    <section>
+      <PageTitle
+        title="面试邀约中心"
+        subtitle="简历初筛三级九等后，进入邀约、线上初试、面试复试、作业测试题和三轮评分归档。"
+      />
+      <Card title="面试邀约二级菜单">
+        <div className="interview-process-strip">
+          {['简历初筛三级九等', '邀约线上初试', '面试/复试', '作业测试题', '三轮评分归档'].map((step, index) => (
+            <div key={step}>
+              <span>{index + 1}</span>
+              <strong>{step}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="interview-invitation-tabs" role="tablist">
+          {tabs.map((tab) => (
+            <button
+              className={activeTab === tab.id ? 'active' : ''}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              role="tab"
+              type="button"
+            >
+              <strong>{tab.label}</strong>
+              <span>{tab.count}/{tab.count}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+      <div className="interview-tab-panel">
+        {activeTab === 'queue' && (
+          <MailWorkflow
+            addInvitationQueueItem={addInvitationQueueItem}
+            queueItems={queueItems}
+            updateInvitationQueueItem={updateInvitationQueueItem}
+            updateInvitationRecordStatus={updateInvitationRecordStatus}
+          />
+        )}
+        {activeTab === 'interview' && <InterviewOrchestration selected={selected} />}
+        {activeTab === 'homework' && <ReviewHomework selected={selected} updateSelected={updateSelected} />}
+        {activeTab === 'scoring' && <FirstEvaluation selected={selected} updateSelected={updateSelected} />}
+      </div>
+    </section>
+  )
+}
+
 function MailWorkflow({
   addInvitationQueueItem,
   queueItems,
@@ -9127,35 +11092,35 @@ function MailWorkflow({
         <Stat title="自动草稿" value={queueItems.length} note="待HR确认发送" color="yellow" />
         <Stat title="已回复" value={queueItems.filter((item) => item.status === '已接受' || item.status === '需改期').length} note="今日候选人响应" color="green" />
       </div>
-      <div className="grid two">
-        <Card title="邀约通道优先级">
-          <div className="invitation-priority-grid">
-            {invitationProcessingOrder.map((channelType, index) => (
-              <div className="invitation-priority-card" key={channelType}>
-                <span>{index + 1}</span>
-                <strong>{invitationChannelLabels[channelType]}</strong>
-                <p>
-                  {channelType === 'email'
-                    ? '正式邀约、简历接收、资料补充和面试通知首选邮件。'
-                    : channelType === 'wechat'
-                      ? '适合快速问候、补资料和拉近沟通，但关键内容回落邮件存档。'
-                      : channelType === 'wecom'
-                        ? '适合公司化沟通、客户联系能力和团队协同跟进。'
-                        : channelType === 'phone'
-                          ? '适合紧急确认时间、薪资和到场状态。'
-                          : '适合提醒和短通知，不承载复杂沟通。'}
-                </p>
-              </div>
-            ))}
-          </div>
-          <ol className="sop">
-            <li>先按公司主体和岗位选择专用招聘账号。</li>
-            <li>优先生成正式邮件邀约；微信、企微、电话、短信作为补充触达。</li>
-            <li>AI生成问候语、邮件正文、补资料话术、复试邀约和婉拒话术。</li>
-            <li>HR确认后发送，发送结果进入日报、周报、月报。</li>
-          </ol>
-        </Card>
+      <Card title="邀约通道优先级">
+        <div className="invitation-priority-grid">
+          {invitationProcessingOrder.map((channelType, index) => (
+            <div className="invitation-priority-card" key={channelType}>
+              <span>{index + 1}</span>
+              <strong>{invitationChannelLabels[channelType]}</strong>
+              <p>
+                {channelType === 'email'
+                  ? '正式邀约、简历接收、资料补充和面试通知首选邮件。'
+                  : channelType === 'wechat'
+                    ? '适合快速问候、补资料和拉近沟通，但关键内容回落邮件存档。'
+                    : channelType === 'wecom'
+                      ? '适合公司化沟通、客户联系能力和团队协同跟进。'
+                      : channelType === 'phone'
+                        ? '适合紧急确认时间、薪资和到场状态。'
+                        : '适合提醒和短通知，不承载复杂沟通。'}
+              </p>
+            </div>
+          ))}
+        </div>
+        <ol className="sop">
+          <li>先按公司主体和岗位选择专用招聘账号。</li>
+          <li>优先生成正式邮件邀约；微信、企微、电话、短信作为补充触达。</li>
+          <li>AI生成问候语、邮件正文、补资料话术、复试邀约和婉拒话术。</li>
+          <li>HR确认后发送，发送结果进入日报、周报、月报。</li>
+        </ol>
+      </Card>
 
+      <div className="grid two">
         <Card title="公司专用账号绑定">
           <div className="table-wrap">
             <table>

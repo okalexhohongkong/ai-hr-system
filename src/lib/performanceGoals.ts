@@ -104,6 +104,23 @@ export function buildRoleGoalFramework(
     roleName,
     modules: [
       {
+        description: '先把岗位目标、周期目标、关键结果和评分证据规划清楚，再进入执行和考核。',
+        id: 'goal-planning',
+        tasks: [
+          {
+            description: '把年度、季度和月度目标拆成候选人、岗位、交付和能力提升四类计划。',
+            id: 'role-goal-planning',
+            indicators: [
+              indicator('strategy-alignment', '战略对齐', 'systematic', '目标必须能对应公司战略、组织缺口或岗位交付', '目标规划表/战略对应关系', 8, 'quarterly'),
+              indicator('key-result-design', '关键结果设计', 'result', '每个目标至少形成2-3个可验收关键结果', 'OKR表/关键结果清单', 9, 'quarterly'),
+              indicator('milestone-plan', '里程碑计划', 'cyclical', '按月明确里程碑、负责人、证据和复盘时间', '月度里程碑看板', 7, 'monthly'),
+            ],
+            title: '目标规划与关键结果',
+          },
+        ],
+        title: '目标规划模块',
+      },
+      {
         description: '部门组织、团队训练、招聘考核和管理复盘。',
         id: 'department-management',
         tasks: [

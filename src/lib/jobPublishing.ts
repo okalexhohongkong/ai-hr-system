@@ -442,21 +442,21 @@ export const postingMetricLabels: Record<keyof PostingMetrics, string> = {
 
 export const jobPostingTypeLabels: Record<JobPostingType, string> = {
   doctoralIntern: '博士实习生岗位',
-  fullTime: '全职岗位',
-  hourly: '小时工岗位',
+  fullTime: '全职发布',
+  hourly: '临时工发布',
   masterIntern: '硕士实习生岗位',
-  partner: '合伙人岗位',
-  partTime: '兼职岗位',
+  partner: '合伙人招募',
+  partTime: '兼职发布',
   secondaryIntern: '中专实习生岗位',
   undergraduateIntern: '本科实习生岗位',
   vocationalIntern: '高职实习生岗位',
 }
 
 export const jobPostingTypeOptions: Array<{ category: '常规岗位' | '实习生岗位'; type: JobPostingType; label: string; description: string }> = [
-  { category: '常规岗位', type: 'fullTime', label: '新增全职岗位', description: '适合正式编制、长期岗位和核心岗位。' },
-  { category: '常规岗位', type: 'partTime', label: '新增兼职岗位', description: '适合阶段性、项目制、按任务协作岗位。' },
-  { category: '常规岗位', type: 'hourly', label: '新增小时工岗位', description: '适合小时工、临时工、排班用工。' },
-  { category: '常规岗位', type: 'partner', label: '新增合伙人岗位', description: '适合合作、代理、合伙和资源型岗位。' },
+  { category: '常规岗位', type: 'fullTime', label: '全职发布', description: '适合正式编制、长期岗位和核心岗位。' },
+  { category: '常规岗位', type: 'partTime', label: '兼职发布', description: '适合阶段性、项目制、按任务协作岗位。' },
+  { category: '常规岗位', type: 'hourly', label: '临时工发布', description: '适合小时工、临时工、排班用工。' },
+  { category: '常规岗位', type: 'partner', label: '合伙人招募', description: '适合合作、代理、合伙和资源型岗位。' },
   { category: '实习生岗位', type: 'secondaryIntern', label: '新增中专实习生', description: '适合中专院校实训、基础岗位培养和批量储备。' },
   { category: '实习生岗位', type: 'vocationalIntern', label: '新增高职实习生', description: '适合高职院校实习、技能型岗位和校企合作。' },
   { category: '实习生岗位', type: 'undergraduateIntern', label: '新增本科实习生', description: '适合本科在校生、管培储备和项目助理岗位。' },

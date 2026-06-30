@@ -19,7 +19,7 @@ describe('performance goal framework', () => {
     expect(framework.roleName).toBe('AI产品经理')
     expect(framework.mode).toBe('okr')
     expect(performanceGoalModeLabels[framework.mode]).toBe('OKR模块')
-    expect(summary.moduleCount).toBe(5)
+    expect(summary.moduleCount).toBe(6)
     expect(summary.taskCount).toBeGreaterThanOrEqual(5)
     expect(summary.indicatorCount).toBeGreaterThanOrEqual(15)
     expect(summary.totalWeight).toBe(totalGoalWeight(framework))

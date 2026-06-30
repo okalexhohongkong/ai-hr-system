@@ -11,6 +11,8 @@ import {
   enterpriseBrandPresets,
   fontCss,
   sanitizeCustomFontFamily,
+  sidebarDisplayModeText,
+  systemTitleVisibilityText,
   toggleVisibleSection,
   visibleSectionCountText,
   type InterfaceSettings,
@@ -60,6 +62,13 @@ describe('interface settings', () => {
 
   it('summarizes visible sidebar menu count', () => {
     expect(visibleSectionCountText(8, 24)).toBe('已显示 8/24 个母菜单')
+  })
+
+  it('labels the optional system title visibility switch', () => {
+    expect(systemTitleVisibilityText()).toBe('系统标题已显示')
+    expect(systemTitleVisibilityText(false)).toBe('系统标题已隐藏')
+    expect(sidebarDisplayModeText()).toBe('左侧菜单固定显示')
+    expect(sidebarDisplayModeText('hover')).toBe('左侧菜单悬浮隐藏')
   })
 
   it('applies a background and text color preset', () => {

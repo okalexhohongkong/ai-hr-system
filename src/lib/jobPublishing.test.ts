@@ -196,10 +196,10 @@ describe('job publishing metrics', () => {
   })
 
   it('tracks posting type, headcount actions, favorite and pause states', () => {
-    expect(jobPostingTypeLabels.fullTime).toBe('全职岗位')
-    expect(jobPostingTypeLabels.partTime).toBe('兼职岗位')
-    expect(jobPostingTypeLabels.hourly).toBe('小时工岗位')
-    expect(jobPostingTypeLabels.partner).toBe('合伙人岗位')
+    expect(jobPostingTypeLabels.fullTime).toBe('全职发布')
+    expect(jobPostingTypeLabels.partTime).toBe('兼职发布')
+    expect(jobPostingTypeLabels.hourly).toBe('临时工发布')
+    expect(jobPostingTypeLabels.partner).toBe('合伙人招募')
     expect(jobPostingTypeLabels.secondaryIntern).toBe('中专实习生岗位')
     expect(jobPostingTypeLabels.vocationalIntern).toBe('高职实习生岗位')
     expect(jobPostingTypeLabels.undergraduateIntern).toBe('本科实习生岗位')

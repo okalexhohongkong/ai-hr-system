@@ -7,11 +7,23 @@ import {
 } from './hrPermissions'
 
 describe('HR permission system', () => {
-  it('defines four permission levels from absolute authority to execution layer', () => {
-    expect(permissionLevels.map((level) => level.id)).toEqual(['absolute', 'hr-executive', 'module-manager', 'execution'])
-    expect(permissionLevelLabels.absolute).toBe('绝对权限')
-    expect(permissionLevels[0].roles).toEqual(expect.arrayContaining(['老板', '总工程师', '平台管理员']))
-    expect(permissionLevels[3].roles).toEqual(expect.arrayContaining(['招聘专员', '规划专员', '培训专员', '绩效专员', '薪酬专员']))
+  it('defines detailed permission levels from owner authority to related department access', () => {
+    expect(permissionLevels.map((level) => level.id)).toEqual([
+      'owner',
+      'system-admin',
+      'hr-president',
+      'hr-director',
+      'hr-manager',
+      'module-manager',
+      'module-supervisor',
+      'specialist',
+      'related-department-head',
+    ])
+    expect(permissionLevelLabels.owner).toBe('老板最高权限')
+    expect(permissionLevels[0].roles).toEqual(expect.arrayContaining(['老板', '董事长', '实际控制人']))
+    expect(permissionLevels[1].roles).toEqual(expect.arrayContaining(['系统管理员', '平台管理员']))
+    expect(permissionLevels[7].roles).toEqual(expect.arrayContaining(['招聘专员', '规划专员', '培训专员', '绩效专员', '薪酬专员']))
+    expect(permissionLevels.map((level) => level.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
   it('fills the HR module map beyond the six common modules', () => {
@@ -36,7 +48,7 @@ describe('HR permission system', () => {
   it('summarizes levels and modules for the admin console', () => {
     const summary = summarizeHrPermissionSystem()
 
-    expect(summary).toContain('4级权限')
+    expect(summary).toContain('9级权限')
     expect(summary).toContain('11个HR模块')
   })
 })

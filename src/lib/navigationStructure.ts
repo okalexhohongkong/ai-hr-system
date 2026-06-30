@@ -5,6 +5,7 @@ export type AppSection =
   | 'blueprint'
   | 'candidates'
   | 'talentLibrary'
+  | 'organization'
   | 'performanceGoals'
   | 'contracts'
   | 'first'
@@ -22,6 +23,7 @@ export type AppSection =
   | 'autoDispatch'
   | 'invitationChannels'
   | 'mail'
+  | 'mailServer'
   | 'reports'
   | 'platform'
   | 'theme'
@@ -30,32 +32,32 @@ export type AppSection =
 export const topShortcutSections: AppSection[] = ['dashboard', 'admin']
 
 export const defaultWorkflowSidebarOrder: AppSection[] = [
-  'candidates',
+  'organization',
+  'business',
+  'performanceGoals',
+  'contracts',
   'publishing',
   'accounts',
+  'mailServer',
+  'candidates',
+  'talentLibrary',
   'invitationChannels',
   'mail',
   'audio',
-  'first',
-  'business',
-  'aiInterview',
-  'interviews',
-  'review',
   'autoDispatch',
-  'agent',
-  'talentLibrary',
   'reports',
-  'performanceGoals',
-  'contracts',
   'jobseeker',
-  'labor',
   'mobileWork',
   'base',
   'blueprint',
   'platform',
   'theme',
+  'admin',
+  'agent',
   'riskCompliance',
 ]
+
+export const protectedBottomSidebarSections: AppSection[] = ['admin', 'agent', 'riskCompliance']
 
 export function orderedSidebarSections(sections: AppSection[]) {
   const available = new Set(sections)
@@ -63,14 +65,29 @@ export function orderedSidebarSections(sections: AppSection[]) {
   const ordered: AppSection[] = []
 
   defaultWorkflowSidebarOrder.forEach((section) => {
-    if (available.has(section) && !topShortcutSections.includes(section)) {
+    if (
+      available.has(section) &&
+      !topShortcutSections.includes(section) &&
+      !protectedBottomSidebarSections.includes(section)
+    ) {
       ordered.push(section)
       seen.add(section)
     }
   })
 
   sections.forEach((section) => {
-    if (!seen.has(section) && !topShortcutSections.includes(section)) {
+    if (
+      !seen.has(section) &&
+      !topShortcutSections.includes(section) &&
+      !protectedBottomSidebarSections.includes(section)
+    ) {
+      ordered.push(section)
+      seen.add(section)
+    }
+  })
+
+  protectedBottomSidebarSections.forEach((section) => {
+    if (available.has(section) && !seen.has(section)) {
       ordered.push(section)
       seen.add(section)
     }

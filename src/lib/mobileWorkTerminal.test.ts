@@ -75,10 +75,10 @@ describe('mobile work terminal', () => {
     const summary = buildCandidateInterviewGuideSummary(defaultCandidateInterviewGuide)
 
     expect(summary.roundCount).toBe(3)
-    expect(summary.arrivalStepCount).toBeGreaterThanOrEqual(7)
+    expect(summary.arrivalStepCount).toBe(8)
     expect(summary.missingRequiredSections).toEqual([])
     expect(summary.keywords).toEqual(
-      expect.arrayContaining(['初试', '复试', '终试', '面试官', '面试题', '面试时间', '开车', '地铁', '公交', '停车', '上楼', '预约', '叫号']),
+      expect.arrayContaining(['初试', '复试', '终试', '面试官', '面试题', '面试时间', '开车', '地铁', '公交', '停车', '上楼', '预约', '报到', '资料', '测试', '扫码', '排号']),
     )
   })
 })
