@@ -139,10 +139,10 @@ function formatCount(value: number) {
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark">AI</span>
+        <img class="brand-logo" src="/logo-bgaihrs.svg" alt="BGAIHRS logo" />
         <div>
           <strong>黑卫士 AI HR</strong>
-          <small>Vue Responsive</small>
+          <small>BGAIHRS · Vue</small>
         </div>
       </div>
 
@@ -303,9 +303,10 @@ function formatCount(value: number) {
             <p>Vue迁移说明</p>
             <h3>当前运行入口已改为 Vue</h3>
           </div>
-          <span>React旧版已移动到 legacy/react</span>
+          <span>Logo 使用 BGAIHRS 首字母规则</span>
         </div>
         <ol>
+          <li>Logo 缩写来自 Black Guardian Artificial Intelligence Human Resources System。</li>
           <li>先完成 Vue 入口、响应式布局和关键业务数据接入。</li>
           <li>下一步把旧 React 页面拆成 Vue 子组件，单文件控制在 1500 行以内。</li>
           <li>真实外部平台仍按授权接口、人工确认队列和合规边界推进。</li>
@@ -351,15 +352,12 @@ function formatCount(value: number) {
   margin-bottom: 14px;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
+.brand-logo {
   width: 34px;
   height: 34px;
+  flex: 0 0 auto;
   border-radius: 8px;
-  background: #0ea5e9;
-  color: white;
-  font-weight: 800;
+  object-fit: cover;
 }
 
 .brand strong,

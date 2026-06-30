@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">BGAIHRS Logo</title>
+  <desc id="desc">Black Guardian Artificial Intelligence Human Resources System monogram logo.</desc>
+  <defs>
+    <linearGradient id="shield" x1="96" y1="64" x2="416" y2="456" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="0.5" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="124" y1="82" x2="390" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="0.66" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#10b981"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.05 0 0 0 0 0.55 0 0 0 0 1 0 0 0 .4 0"/>
+      <feBlend in="SourceGraphic" mode="screen"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="#f8fafc"/>
+  <path d="M256 54 404 106v126c0 103-56 181-148 226-92-45-148-123-148-226V106L256 54Z" fill="url(#shield)"/>
+  <path d="M256 84 374 126v105c0 80-41 142-118 184-77-42-118-104-118-184V126L256 84Z" fill="none" stroke="url(#edge)" stroke-width="14" stroke-linejoin="round"/>
+
+  <g filter="url(#glow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M184 202h144M184 256h144M184 310h144" stroke="#38bdf8" stroke-width="10"/>
+    <path d="M212 202v108M256 178v156M300 202v108" stroke="#1d4ed8" stroke-width="8"/>
+    <circle cx="212" cy="202" r="13" fill="#38bdf8" stroke="#e0f2fe" stroke-width="4"/>
+    <circle cx="256" cy="178" r="13" fill="#10b981" stroke="#dcfce7" stroke-width="4"/>
+    <circle cx="300" cy="202" r="13" fill="#38bdf8" stroke="#e0f2fe" stroke-width="4"/>
+    <circle cx="212" cy="310" r="13" fill="#38bdf8" stroke="#e0f2fe" stroke-width="4"/>
+    <circle cx="256" cy="334" r="13" fill="#10b981" stroke="#dcfce7" stroke-width="4"/>
+    <circle cx="300" cy="310" r="13" fill="#38bdf8" stroke="#e0f2fe" stroke-width="4"/>
+  </g>
+
+  <text x="256" y="275" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="66" font-weight="900" letter-spacing="1.5"
+        fill="#ffffff">BGAI</text>
+  <text x="256" y="334" text-anchor="middle"
+        font-family="Inter, Arial, Helvetica, sans-serif"
+        font-size="56" font-weight="900" letter-spacing="2"
+        fill="#a7f3d0">HRS</text>
+</svg>
