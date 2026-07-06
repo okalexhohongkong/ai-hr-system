@@ -21,6 +21,7 @@ export const localPersistenceKeys = {
   organizationTemplateId: 'heiwenshi.aihr.v1.organizationTemplateId',
   productEditionId: 'heiwenshi.aihr.v1.productEditionId',
   productLocaleId: 'heiwenshi.aihr.v1.productLocaleId',
+  recruitingPriorityWorkflowState: 'heiwenshi.aihr.v1.recruitingPriorityWorkflowState',
   theme: 'heiwenshi.aihr.v1.theme',
   threeStageHomeworkTasks: 'heiwenshi.aihr.v1.threeStageHomeworkTasks',
 } as const

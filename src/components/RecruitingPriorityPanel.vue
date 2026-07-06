@@ -1,9 +1,35 @@
 <script setup lang="ts">
-import type { RecruitingPriorityDashboard, RecruitingTouchStatus, RecruitingWorkStatus } from '../lib/recruitingPriority'
+import { computed, ref } from 'vue'
+import {
+  browserLocalStorage,
+  localPersistenceKeys,
+  readPersistedValue,
+  writePersistedValue,
+} from '../lib/localPersistence'
+import {
+  applyRecruitingPriorityWorkflowState,
+  resetRecruitingPriorityWorkflowState,
+  updateCandidateWorkflowState,
+  updateTouchWorkflowState,
+  type RecruitingPriorityDashboard,
+  type RecruitingPriorityWorkflowState,
+  type RecruitingTouchStatus,
+  type RecruitingWorkStatus,
+} from '../lib/recruitingPriority'
 
-defineProps<{
+const props = defineProps<{
   dashboard: RecruitingPriorityDashboard
 }>()
+
+const storage = browserLocalStorage()
+const workflowState = ref(
+  readPersistedValue<RecruitingPriorityWorkflowState>(
+    storage,
+    localPersistenceKeys.recruitingPriorityWorkflowState,
+    resetRecruitingPriorityWorkflowState(),
+  ),
+)
+const viewDashboard = computed(() => applyRecruitingPriorityWorkflowState(props.dashboard, workflowState.value))
 
 function statusText(status: RecruitingWorkStatus) {
   return {
@@ -18,10 +44,28 @@ function statusText(status: RecruitingWorkStatus) {
 function touchStatusText(status: RecruitingTouchStatus) {
   return {
     confirmed: '已确认',
+    done: '已完成',
     needsHuman: '待人工',
     paused: '已暂停',
     queued: '排队中',
   }[status]
+}
+
+function saveWorkflowState(nextState: RecruitingPriorityWorkflowState) {
+  workflowState.value = nextState
+  writePersistedValue(storage, localPersistenceKeys.recruitingPriorityWorkflowState, nextState)
+}
+
+function setCandidateStatus(candidateId: string, status: RecruitingWorkStatus, note: string) {
+  saveWorkflowState(updateCandidateWorkflowState(workflowState.value, candidateId, status, note))
+}
+
+function setTouchStatus(touchId: string, status: RecruitingTouchStatus, note: string) {
+  saveWorkflowState(updateTouchWorkflowState(workflowState.value, touchId, status, note))
+}
+
+function clearLocalActions() {
+  saveWorkflowState(resetRecruitingPriorityWorkflowState())
 }
 </script>
 
@@ -32,25 +76,25 @@ function touchStatusText(status: RecruitingTouchStatus) {
         <p>招聘模块 + 触达模块</p>
         <h3>今日优先操作台</h3>
       </div>
-      <span>{{ dashboard.complianceNote }}</span>
+      <span>{{ viewDashboard.complianceNote }}</span>
     </article>
 
     <div class="priority-stats">
       <article>
         <span>总候选人</span>
-        <strong>{{ dashboard.summary.totalCandidates }}</strong>
+        <strong>{{ viewDashboard.summary.totalCandidates }}</strong>
       </article>
       <article>
         <span>可邀约</span>
-        <strong>{{ dashboard.summary.readyToInvite }}</strong>
+        <strong>{{ viewDashboard.summary.readyToInvite }}</strong>
       </article>
       <article>
         <span>人工复核</span>
-        <strong>{{ dashboard.summary.manualReview }}</strong>
+        <strong>{{ viewDashboard.summary.manualReview }}</strong>
       </article>
       <article>
         <span>触达队列</span>
-        <strong>{{ dashboard.summary.touchQueueSize }}</strong>
+        <strong>{{ viewDashboard.summary.touchQueueSize }}</strong>
       </article>
     </div>
 
@@ -69,8 +113,9 @@ function touchStatusText(status: RecruitingTouchStatus) {
             <b>等级</b>
             <b>状态</b>
             <b>下一步</b>
+            <b>操作</b>
           </div>
-          <div v-for="candidate in dashboard.candidates.slice(0, 8)" :key="candidate.id" class="candidate-row">
+          <div v-for="candidate in viewDashboard.candidates.slice(0, 8)" :key="candidate.id" class="candidate-row">
             <span>
               <strong>{{ candidate.name }}</strong>
               <small>{{ candidate.channel }} · {{ candidate.role }}</small>
@@ -78,6 +123,11 @@ function touchStatusText(status: RecruitingTouchStatus) {
             <b>{{ candidate.gradeCode }}</b>
             <em :class="candidate.status">{{ statusText(candidate.status) }}</em>
             <small>{{ candidate.nextAction }}</small>
+            <div class="row-actions">
+              <button @click="setCandidateStatus(candidate.id, 'confirmed', 'HR确认邀约草稿')">确认邀约</button>
+              <button @click="setCandidateStatus(candidate.id, 'manualReview', '转入人工复核')">转复核</button>
+              <button @click="setCandidateStatus(candidate.id, 'scheduled', '进入面试安排')">进面试</button>
+            </div>
           </div>
         </div>
       </article>
@@ -91,12 +141,18 @@ function touchStatusText(status: RecruitingTouchStatus) {
           <span>只生成队列和草稿</span>
         </div>
         <div class="touch-list">
-          <div v-for="item in dashboard.touchQueue.slice(0, 8)" :key="item.id" class="touch-item" :class="item.priority">
+          <div v-for="item in viewDashboard.touchQueue.slice(0, 8)" :key="item.id" class="touch-item" :class="item.priority">
             <div>
               <strong>{{ item.candidateName }}</strong>
               <small>{{ item.reason }}</small>
             </div>
             <span>{{ touchStatusText(item.status) }}</span>
+            <div class="touch-actions">
+              <button v-if="item.status === 'paused'" @click="setTouchStatus(item.id, 'queued', '继续排队')">继续</button>
+              <button v-else @click="setTouchStatus(item.id, 'paused', '暂停触达')">暂停</button>
+              <button @click="setTouchStatus(item.id, 'confirmed', '人工确认')">确认</button>
+              <button @click="setTouchStatus(item.id, 'done', '触达完成')">完成</button>
+            </div>
           </div>
         </div>
       </article>
@@ -108,10 +164,10 @@ function touchStatusText(status: RecruitingTouchStatus) {
           <p>触达频率与额度</p>
           <h4>账号规则</h4>
         </div>
-        <span>平均使用 {{ dashboard.summary.averageTouchUsage }}%</span>
+        <span>平均使用 {{ viewDashboard.summary.averageTouchUsage }}%</span>
       </div>
       <div class="account-grid">
-        <div v-for="account in dashboard.touchAccounts" :key="account.id" class="account-card">
+        <div v-for="account in viewDashboard.touchAccounts" :key="account.id" class="account-card">
           <strong>{{ account.ruleTitle }}</strong>
           <span>{{ account.activeWindow }}</span>
           <div class="quota-bar"><i :style="{ width: `${Math.round((account.used / account.limit) * 100)}%` }"></i></div>
@@ -129,8 +185,25 @@ function touchStatusText(status: RecruitingTouchStatus) {
         <span>招聘优先</span>
       </div>
       <ol class="action-plan">
-        <li v-for="item in dashboard.actionPlan" :key="item">{{ item }}</li>
+        <li v-for="item in viewDashboard.actionPlan" :key="item">{{ item }}</li>
       </ol>
+    </article>
+
+    <article class="priority-card operation-log-card">
+      <div class="priority-title">
+        <div>
+          <p>本地操作记录</p>
+          <h4>刷新后保留</h4>
+        </div>
+        <button class="clear-button" @click="clearLocalActions">清空本地操作</button>
+      </div>
+      <div v-if="workflowState.operationLog.length" class="operation-log">
+        <div v-for="item in workflowState.operationLog.slice(0, 6)" :key="item.id">
+          <strong>{{ item.action }}</strong>
+          <span>{{ item.note }}</span>
+        </div>
+      </div>
+      <p v-else class="empty-log">暂无人工操作记录。</p>
     </article>
   </section>
 </template>
@@ -215,7 +288,7 @@ function touchStatusText(status: RecruitingTouchStatus) {
 
 .candidate-row {
   display: grid;
-  grid-template-columns: 1.15fr 64px 86px 1.4fr;
+  grid-template-columns: 1.05fr 56px 76px 1.15fr 170px;
   gap: 10px;
   align-items: center;
   min-height: 42px;
@@ -298,6 +371,62 @@ function touchStatusText(status: RecruitingTouchStatus) {
   padding: 4px 8px;
 }
 
+.row-actions,
+.touch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.row-actions button,
+.touch-actions button,
+.clear-button {
+  min-height: 28px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #1f2937;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.row-actions button:first-child,
+.touch-actions button:nth-last-child(2) {
+  border-color: #93c5fd;
+  color: #175cd3;
+}
+
+.row-actions button:last-child,
+.touch-actions button:last-child {
+  border-color: #86efac;
+  color: #027a48;
+}
+
+.operation-log-card {
+  border-color: #bfdbfe;
+}
+
+.operation-log {
+  display: grid;
+  gap: 8px;
+}
+
+.operation-log div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+
+.operation-log span,
+.empty-log {
+  color: #667085;
+}
+
 .account-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -348,7 +477,8 @@ function touchStatusText(status: RecruitingTouchStatus) {
     grid-template-columns: 1fr 52px 76px;
   }
 
-  .candidate-row small:last-child,
+  .candidate-row > small,
+  .row-actions,
   .candidate-head b:last-child {
     grid-column: 1 / -1;
   }
@@ -368,6 +498,12 @@ function touchStatusText(status: RecruitingTouchStatus) {
 
   .candidate-row {
     grid-template-columns: 1fr;
+  }
+
+  .row-actions,
+  .touch-actions,
+  .operation-log div {
+    justify-content: flex-start;
   }
 }
 </style>

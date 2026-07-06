@@ -88,6 +88,7 @@ describe('local persistence', () => {
       jobQuestionnaireCards: expect.any(String),
       layoutProfileId: expect.any(String),
       layoutProfiles: expect.any(String),
+      recruitingPriorityWorkflowState: expect.any(String),
       theme: expect.any(String),
       threeStageHomeworkTasks: expect.any(String),
     })
