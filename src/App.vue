@@ -15,6 +15,7 @@ import {
 } from './lib/mailServerServices'
 import { defaultMobileReminderTasks, buildMobileWorkSummary } from './lib/mobileWorkTerminal'
 import { organizationCompanyTemplates } from './lib/organizationImport'
+import DevelopmentProgressPanel from './components/DevelopmentProgressPanel.vue'
 import RecruitingPriorityPanel from './components/RecruitingPriorityPanel.vue'
 import { buildRecruitingMainFlowAcceleration } from './lib/recruitingMainFlow'
 import { buildRecruitingPriorityDashboard } from './lib/recruitingPriority'
@@ -30,13 +31,16 @@ type SectionId =
   | 'candidates'
   | 'interview'
   | 'mobile'
+  | 'progress'
   | 'settings'
   | 'risk'
 
 const edition = ref(new URLSearchParams(window.location.search).get('edition') === 'international' ? 'INTL' : 'STD')
 const languages = ['简', '繁', 'EN', 'DE', 'FR', 'JP', 'KR', 'ES', 'IT', '更多']
 const languageIndex = ref(Math.max(0, languages.indexOf(new URLSearchParams(window.location.search).get('locale') === 'en-US' ? 'EN' : '简')))
-const activeSection = ref<SectionId>('touch')
+const sectionIds: SectionId[] = ['dashboard', 'strategy', 'organization', 'publishing', 'touch', 'mail', 'candidates', 'interview', 'mobile', 'progress', 'settings', 'risk']
+const initialSection = new URLSearchParams(window.location.search).get('section')
+const activeSection = ref<SectionId>(sectionIds.includes(initialSection as SectionId) ? (initialSection as SectionId) : 'touch')
 
 const menuItems: Array<{ id: SectionId; label: string; moduleCount: number; alertCount: number; protected?: boolean }> = [
   { alertCount: 3, id: 'strategy', label: '人力资源规划', moduleCount: 4 },
@@ -47,6 +51,7 @@ const menuItems: Array<{ id: SectionId; label: string; moduleCount: number; aler
   { alertCount: 4, id: 'candidates', label: '简历库', moduleCount: 9 },
   { alertCount: 7, id: 'interview', label: '面试邀约', moduleCount: 14 },
   { alertCount: 5, id: 'mobile', label: '移动工作站', moduleCount: 8 },
+  { alertCount: 1, id: 'progress', label: '开发进度', moduleCount: 8 },
   { alertCount: 1, id: 'settings', label: '系统设置', moduleCount: 10, protected: true },
   { alertCount: 2, id: 'risk', label: '容灾与权限', moduleCount: 6, protected: true },
 ]
@@ -138,6 +143,13 @@ function switchEdition() {
   edition.value = edition.value === 'STD' ? 'INTL' : 'STD'
 }
 
+function setActiveSection(sectionId: SectionId) {
+  activeSection.value = sectionId
+  const nextUrl = new URL(window.location.href)
+  nextUrl.searchParams.set('section', sectionId)
+  window.history.replaceState({}, '', nextUrl)
+}
+
 function formatCount(value: number) {
   return String(Math.min(99, Math.max(0, value))).padStart(2, '0')
 }
@@ -154,7 +166,7 @@ function formatCount(value: number) {
         </div>
       </div>
 
-      <button class="home-button" :class="{ active: activeSection === 'dashboard' }" @click="activeSection = 'dashboard'">
+      <button class="home-button" :class="{ active: activeSection === 'dashboard' }" @click="setActiveSection('dashboard')">
         <span>总览</span>
         <b>01</b>
       </button>
@@ -165,7 +177,7 @@ function formatCount(value: number) {
           :key="item.id"
           class="menu-item"
           :class="{ active: activeSection === item.id, protected: item.protected }"
-          @click="activeSection = item.id"
+          @click="setActiveSection(item.id)"
         >
           <span>{{ item.label }}</span>
           <em :class="sidebarBadgeTone(item.alertCount, item.protected, item.alertCount <= 2)">
@@ -219,12 +231,14 @@ function formatCount(value: number) {
         </article>
       </section>
 
+      <DevelopmentProgressPanel v-if="['dashboard', 'progress'].includes(activeSection)" />
+
       <RecruitingPriorityPanel
         v-if="['dashboard', 'touch', 'mail', 'candidates', 'interview'].includes(activeSection)"
         :dashboard="recruitingPriority"
       />
 
-      <section class="card accelerator-card">
+      <section v-if="activeSection !== 'progress'" class="card accelerator-card">
         <div class="card-title">
           <div>
             <p>招聘主流程</p>
@@ -242,7 +256,7 @@ function formatCount(value: number) {
         </div>
       </section>
 
-      <section class="content-grid">
+      <section v-if="activeSection !== 'progress'" class="content-grid">
         <article class="card">
           <div class="card-title">
             <div>
@@ -310,7 +324,7 @@ function formatCount(value: number) {
         </article>
       </section>
 
-      <section class="card roadmap">
+      <section v-if="activeSection !== 'progress'" class="card roadmap">
         <div class="card-title">
           <div>
             <p>Vue迁移说明</p>
