@@ -1,6 +1,7 @@
 {
   "name": "ai-hr-system",
   "description": "黑卫士 AI HR 系统",
+  "author": "Alex",
   "private": true,
   "version": "1.2.0",
   "type": "module",
